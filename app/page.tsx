@@ -3,366 +3,393 @@
 import Link from 'next/link'
 import { useTheme } from '@/lib/context/ThemeContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import ThemeToggle from '@/components/ThemeToggle'
+
+const sampleCodeLines = [
+  'def hitung_rata_rata(daftar_nilai):',
+  '    """Hitung rata-rata nilai dari daftar angka."""',
+  '    if not daftar_nilai:',
+  '        return 0.0',
+  '    return sum(daftar_nilai) / len(daftar_nilai)',
+]
 
 export default function HomePage() {
-  const { theme, toggleTheme } = useTheme()
-  const { language } = useLanguage()
+  const { theme } = useTheme()
+  const { language, setLanguage } = useLanguage()
+  const isDark = theme === 'dark'
   const tr = (id: string, en: string) => (language === 'id' ? id : en)
 
   return (
-    <div className={`min-h-screen transition-colors duration-300 ${
-      theme === 'dark' 
-        ? 'bg-slate-900' 
-        : 'bg-white'
-    }`}>
-      {/* Navbar */}
-      <nav className={`border-b transition-colors duration-300 ${
-        theme === 'dark'
-          ? 'bg-slate-800 border-slate-700'
-          : 'bg-white border-purple-100 shadow-sm'
-      }`}>
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="bg-purple-600 text-white p-2 rounded-lg">
-                <svg
-                  className="w-8 h-8"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
-                  />
-                </svg>
-              </div>
-              <div>
-                <h1 className={`text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-purple-700'}`}>
-                  CLING
-                </h1>
-                <p className={`text-sm ${theme === 'dark' ? 'text-purple-300' : 'text-purple-500'}`}>
-                  Clean Learning Integrated Gateway (Online Compiler Python)
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              {/* Theme Toggle Button */}
-              <button
-                onClick={toggleTheme}
-                className={`p-2 rounded-lg transition-all ${
-                  theme === 'dark'
-                    ? 'bg-slate-700 hover:bg-slate-600 text-yellow-400'
-                    : 'bg-purple-100 hover:bg-purple-200 text-purple-600'
-                }`}
-                title={theme === 'dark' ? tr('Mode Terang', 'Light Mode') : tr('Mode Gelap', 'Dark Mode')}
-              >
-                {theme === 'dark' ? (
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-                  </svg>
-                ) : (
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                  </svg>
-                )}
-              </button>
-              <Link
-                href="/login"
-                className="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg font-medium transition-colors"
-              >
-                {tr('Login', 'Login')}
-              </Link>
-            </div>
-          </div>
-        </div>
-      </nav>
+    <div
+      className={`min-h-screen flex flex-col transition-colors duration-150 ${
+        isDark ? 'bg-slate-900 text-slate-50' : 'bg-slate-50 text-slate-900'
+      }`}
+    >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-emerald-700 focus:text-white"
+      >
+        {tr('Lewati ke konten utama', 'Skip to main content')}
+      </a>
 
-      {/* Hero Section */}
-      <div className="max-w-7xl mx-auto px-6 py-20">
-        <div className="text-center">
-          <h2 className={`text-5xl font-bold mb-6 ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>
-            {tr('Belajar ', 'Learn ')}<span className="text-purple-600">Clean Code</span> Python
-          </h2>
-          <p className={`text-xl mb-8 max-w-2xl mx-auto ${theme === 'dark' ? 'text-slate-300' : 'text-slate-600'}`}>
-            {tr(
-              'Platform pembelajaran untuk menulis kode Python yang bersih, efisien, dan sesuai standar PEP 8 menggunakan analisis Pylint.',
-              'A learning platform to write clean, efficient Python code following PEP 8 standards with Pylint analysis.'
-            )}
-          </p>
+      <header
+        className={`sticky top-0 z-30 border-b transition-colors duration-150 ${
+          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+        }`}
+      >
+        <nav
+          aria-label={tr('Navigasi utama', 'Primary navigation')}
+          className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3"
+        >
+          <Link href="/" className="flex items-center gap-3 min-h-[44px]">
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-700 text-white shrink-0">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
+                />
+              </svg>
+            </span>
+            <span className="flex flex-col leading-tight">
+              <span className="text-lg font-semibold tracking-tight">CLING</span>
+              <span className={`text-xs hidden sm:inline ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                {tr('Compiler Python & Analisis PEP 8', 'Python Compiler & PEP 8 Analysis')}
+              </span>
+            </span>
+          </Link>
 
-          <div className="flex justify-center gap-4 mb-16">
-            <Link
-              href="/login"
-              className="bg-purple-600 hover:bg-purple-700 text-white px-8 py-3 rounded-lg font-semibold text-lg transition-colors shadow-lg shadow-purple-600/30"
-            >
-              {tr('Mulai Sekarang', 'Get Started')}
-            </Link>
+          <div className="flex items-center gap-2 sm:gap-3">
             <a
-              href="#features"
-              className={`px-8 py-3 rounded-lg font-semibold text-lg transition-colors border-2 ${
-                theme === 'dark'
-                  ? 'border-purple-500 text-purple-400 hover:bg-purple-500/10'
-                  : 'border-purple-600 text-purple-600 hover:bg-purple-50'
+              href="#cara-kerja"
+              className={`hidden md:inline-flex items-center min-h-[44px] px-3 text-sm font-medium rounded-lg transition-colors duration-150 ${
+                isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
-              {tr('Pelajari Lebih Lanjut', 'Learn More')}
+              {tr('Alur Analisis', 'How It Works')}
             </a>
+            <a
+              href="#untuk-siapa"
+              className={`hidden md:inline-flex items-center min-h-[44px] px-3 text-sm font-medium rounded-lg transition-colors duration-150 ${
+                isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              {tr('Siswa & Guru', 'Students & Teachers')}
+            </a>
+
+            <button
+              type="button"
+              onClick={() => setLanguage(language === 'id' ? 'en' : 'id')}
+              aria-label={tr('Ganti bahasa ke Inggris', 'Switch language to Indonesian')}
+              className={`inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-3 rounded-lg border text-xs font-mono font-medium transition-colors duration-150 ${
+                isDark
+                  ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
+                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {language === 'id' ? 'ID' : 'EN'}
+            </button>
+
+            <ThemeToggle />
+
+            <Link
+              href="/login"
+              className="inline-flex items-center justify-center min-h-[44px] px-4 sm:px-5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150"
+            >
+              {tr('Masuk', 'Sign In')}
+            </Link>
           </div>
+        </nav>
+      </header>
 
-          {/* Code Preview */}
-          <div className={`rounded-xl p-6 max-w-2xl mx-auto text-left shadow-xl border ${
-            theme === 'dark'
-              ? 'bg-slate-800 border-slate-700'
-              : 'bg-slate-900 border-purple-200'
-          }`}>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-3 h-3 rounded-full bg-red-500"></div>
-              <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
-              <div className="w-3 h-3 rounded-full bg-green-500"></div>
-              <span className="text-purple-400 text-sm ml-2">example.py</span>
-            </div>
-            <pre className="text-sm font-mono">
-              <code>
-                <span className="text-purple-400">def</span>{' '}
-                <span className="text-white">calculate_average</span>
-                <span className="text-white">(numbers):</span>
-                {'\n'}
-                <span className="text-slate-500">
-                  {'    '}"""Calculate the average of a list."""
-                </span>
-                {'\n'}
-                <span className="text-purple-400">{'    '}if not</span>
-                <span className="text-white"> numbers:</span>
-                {'\n'}
-                <span className="text-purple-400">{'        '}return</span>
-                <span className="text-green-400"> 0</span>
-                {'\n'}
-                <span className="text-white">{'    '}total = </span>
-                <span className="text-white">sum</span>
-                <span className="text-white">(numbers)</span>
-                {'\n'}
-                <span className="text-purple-400">{'    '}return</span>
-                <span className="text-white"> total / </span>
-                <span className="text-white">len</span>
-                <span className="text-white">(numbers)</span>
-              </code>
-            </pre>
-          </div>
-        </div>
-      </div>
-
-      {/* Features Section */}
-      <div id="features" className={`py-20 transition-colors duration-300 ${
-        theme === 'dark' ? 'bg-slate-800' : 'bg-purple-50'
-      }`}>
-        <div className="max-w-7xl mx-auto px-6">
-          <h3 className={`text-3xl font-bold text-center mb-12 ${
-            theme === 'dark' ? 'text-white' : 'text-slate-800'
-          }`}>
-            {tr('Fitur Utama', 'Key Features')}
-          </h3>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {/* Feature 1 */}
-            <div className={`rounded-xl p-6 border transition-colors ${
-              theme === 'dark'
-                ? 'bg-slate-700 border-slate-600'
-                : 'bg-white border-purple-100 shadow-md'
-            }`}>
-              <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center mb-4">
-                <svg
-                  className="w-6 h-6 text-purple-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              </div>
-              <h4 className={`text-xl font-semibold mb-2 ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>
-                Python Compiler
-              </h4>
-              <p className={theme === 'dark' ? 'text-slate-300' : 'text-slate-600'}>
+      <main id="main-content" className="flex-1">
+        {/* Hero: asymmetric split between classroom copy and live PEP 8 score specimen */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 lg:py-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-6 space-y-6">
+              <h1 className="text-[clamp(2rem,4.2vw,3.25rem)] font-semibold leading-[1.12] tracking-[-0.02em] text-balance">
+                {tr('Tulis kode Python yang rapi dan terukur di kelas', 'Write readable, measurable Python code in class')}
+              </h1>
+              <p className={`text-base sm:text-lg leading-relaxed max-w-xl ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                 {tr(
-                  'Jalankan kode Python langsung di browser tanpa perlu instalasi. Output ditampilkan secara real-time.',
-                  'Run Python code directly in your browser without installation. Output is shown in real-time.'
+                  'CLING menyatukan compiler Python di browser, pemeriksaan PEP 8 berbasis Pylint, materi belajar, dan ujian terstruktur untuk siswa dan guru SMK.',
+                  'CLING brings together a browser Python compiler, Pylint PEP 8 checks, study materials, and structured exams for vocational school classrooms.'
+                )}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Link
+                  href="/login"
+                  className="inline-flex items-center justify-center min-h-[44px] px-6 py-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-medium text-base transition-colors duration-150"
+                >
+                  {tr('Buka Compiler', 'Open Compiler')}
+                </Link>
+                <Link
+                  href="/register"
+                  className={`inline-flex items-center justify-center min-h-[44px] px-6 py-3 rounded-lg border font-medium text-base transition-colors duration-150 ${
+                    isDark
+                      ? 'border-slate-600 text-slate-100 hover:bg-slate-800'
+                      : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                  }`}
+                >
+                  {tr('Daftar Akun Kelas', 'Create Class Account')}
+                </Link>
+              </div>
+            </div>
+
+            {/* Product specimen: code buffer paired with PEP 8 breakdown */}
+            <div className="lg:col-span-6">
+              <div
+                className={`rounded-xl border overflow-hidden ${
+                  isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+                }`}
+              >
+                <div
+                  className={`flex items-center justify-between px-4 py-3 border-b text-xs font-mono ${
+                    isDark ? 'bg-slate-900/70 border-slate-700 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-700'
+                  }`}
+                >
+                  <span>latihan_rata_rata.py</span>
+                  <span className={isDark ? 'text-emerald-400' : 'text-emerald-700'}>
+                    PEP 8 &middot; Pylint
+                  </span>
+                </div>
+
+                <div className="bg-slate-950 text-slate-100 p-4 sm:p-5 overflow-x-auto">
+                  <pre className="font-mono text-xs sm:text-sm leading-6">
+                    <code>
+                      {sampleCodeLines.map((line, index) => (
+                        <div key={index} className="flex gap-4">
+                          <span className="select-none text-slate-500 w-4 text-right tabular-nums shrink-0">
+                            {index + 1}
+                          </span>
+                          <span className="whitespace-pre">{line}</span>
+                        </div>
+                      ))}
+                    </code>
+                  </pre>
+                </div>
+
+                <div
+                  className={`p-4 sm:p-5 border-t grid grid-cols-1 sm:grid-cols-3 gap-4 ${
+                    isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'
+                  }`}
+                >
+                  <div>
+                    <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                      {tr('Penamaan Variabel', 'Meaningful Names')}
+                    </p>
+                    <p className="mt-1 font-mono text-base font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                      snake_case
+                    </p>
+                  </div>
+                  <div>
+                    <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                      {tr('Duplikasi Kode', 'Code Duplication')}
+                    </p>
+                    <p className="mt-1 font-mono text-base font-semibold tabular-nums">
+                      {tr('0 blok berulang', '0 repeated blocks')}
+                    </p>
+                  </div>
+                  <div>
+                    <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                      {tr('Skor Contoh', 'Sample Score')}
+                    </p>
+                    <p className="mt-1 font-mono text-base font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                      10.0 / 10
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 2: Two-part workflow structure (not a 3-card copy-paste grid) */}
+        <section
+          id="cara-kerja"
+          className={`border-y py-14 sm:py-20 transition-colors duration-150 ${
+            isDark ? 'bg-slate-800/50 border-slate-800' : 'bg-white border-slate-200'
+          }`}
+        >
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
+            <div className="max-w-2xl">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
+                {tr('Bagaimana kode dinilai di CLING', 'How code is evaluated in CLING')}
+              </h2>
+              <p className={`mt-3 text-base leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                {tr(
+                  'Setiap kali siswa menjalankan analisis, sistem memeriksa struktur kode dengan Pylint dan menerjemahkan pesan teknis ke saran perbaikan yang mudah dipahami.',
+                  'Every time a student runs an analysis, the system checks code structure with Pylint and translates diagnostic codes into plain-language suggestions.'
                 )}
               </p>
             </div>
 
-            {/* Feature 2 */}
-            <div className={`rounded-xl p-6 border transition-colors ${
-              theme === 'dark'
-                ? 'bg-slate-700 border-slate-600'
-                : 'bg-white border-purple-100 shadow-md'
-            }`}>
-              <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center mb-4">
-                <svg
-                  className="w-6 h-6 text-purple-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-                  />
-                </svg>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div
+                className={`lg:col-span-7 rounded-xl border p-6 sm:p-8 space-y-5 ${
+                  isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <h3 className="text-lg font-semibold">
+                  {tr('Tiga indikator utama Clean Code', 'Three core Clean Code indicators')}
+                </h3>
+                <dl className="space-y-4">
+                  <div className={`pb-4 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+                    <dt className="font-medium text-sm sm:text-base">
+                      {tr('1. Meaningful Names (Penamaan)', '1. Meaningful Names')}
+                    </dt>
+                    <dd className={`mt-1 text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                      {tr(
+                        'Memeriksa konvensi snake_case pada variabel dan fungsi serta menghindari nama satu huruf yang membingungkan.',
+                        'Checks snake_case naming for variables and functions and flags vague single-letter identifiers.'
+                      )}
+                    </dd>
+                  </div>
+                  <div className={`pb-4 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+                    <dt className="font-medium text-sm sm:text-base">
+                      {tr('2. Code Duplication (Duplikasi)', '2. Code Duplication')}
+                    </dt>
+                    <dd className={`mt-1 text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                      {tr(
+                        'Mendeteksi blok logika yang berulang agar siswa terbiasa memecah kode ke fungsi yang dapat dipakai ulang.',
+                        'Detects repeated logic blocks so students learn to extract reusable functions.'
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-sm sm:text-base">
+                      {tr('3. Code Quality (PEP 8 & Pylint)', '3. Code Quality (PEP 8 & Pylint)')}
+                    </dt>
+                    <dd className={`mt-1 text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                      {tr(
+                        'Menilai error, warning, refactor, dan konvensi format pada skala 0 hingga 10 beserta nomor baris dan contoh perbaikannya.',
+                        'Scores errors, warnings, refactors, and formatting conventions on a 0 to 10 scale with line numbers and fixes.'
+                      )}
+                    </dd>
+                  </div>
+                </dl>
               </div>
-              <h4 className={`text-xl font-semibold mb-2 ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>
-                Analisis PEP 8 & Pylint
-              </h4>
-              <p className={theme === 'dark' ? 'text-slate-300' : 'text-slate-600'}>
-                {tr(
-                  'Dapatkan skor kualitas kode berdasarkan standar PEP 8 dan analisis Pylint dengan detail masalah dan saran.',
-                  'Get code quality scores based on PEP 8 and Pylint analysis with detailed issues and suggestions.'
-                )}
-              </p>
-            </div>
 
-            {/* Feature 3 */}
-            <div className={`rounded-xl p-6 border transition-colors ${
-              theme === 'dark'
-                ? 'bg-slate-700 border-slate-600'
-                : 'bg-white border-purple-100 shadow-md'
-            }`}>
-              <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center mb-4">
-                <svg
-                  className="w-6 h-6 text-purple-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+              <div className="lg:col-span-5 flex flex-col gap-6">
+                <div
+                  className={`flex-1 rounded-xl border p-6 ${
+                    isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'
+                  }`}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
-                  />
-                </svg>
+                  <h3 className="text-lg font-semibold">
+                    {tr('Eksekusi langsung di browser', 'Browser-based execution')}
+                  </h3>
+                  <p className={`mt-2 text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                    {tr(
+                      'Siswa tidak perlu memasang Python atau editor di komputer lab. Kode dijalankan di sandbox terbatas dengan batas waktu dan memori.',
+                      'Students need no local Python setup on lab computers. Code runs in a restricted sandbox with time and memory limits.'
+                    )}
+                  </p>
+                </div>
+
+                <div
+                  className={`flex-1 rounded-xl border p-6 ${
+                    isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <h3 className="text-lg font-semibold">
+                    {tr('Materi, Ujian, dan Peringkat Kelas', 'Materials, Exams, and Class Ranking')}
+                  </h3>
+                  <p className={`mt-2 text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                    {tr(
+                      'Guru mengunggah modul PDF/PPT, mengaktifkan ujian pretest dan posttest berbatas waktu, lalu memantau nilai per kelas.',
+                      'Teachers upload PDF/PPT modules, activate timed pretest and posttest exams, and review scores by class.'
+                    )}
+                  </p>
+                </div>
               </div>
-              <h4 className={`text-xl font-semibold mb-2 ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>
-                Progress & Leaderboard
-              </h4>
-              <p className={theme === 'dark' ? 'text-slate-300' : 'text-slate-600'}>
-                {tr(
-                  'Lacak kemajuan belajar dan bandingkan dengan siswa lain melalui sistem poin dan leaderboard.',
-                  'Track learning progress and compare with other students through points and leaderboard.'
-                )}
-              </p>
             </div>
           </div>
-        </div>
-      </div>
+        </section>
 
-      {/* Role Section */}
-      <div className={`py-20 transition-colors duration-300 ${
-        theme === 'dark' ? 'bg-slate-900' : 'bg-white'
-      }`}>
-        <div className="max-w-7xl mx-auto px-6">
-          <h3 className={`text-3xl font-bold text-center mb-12 ${
-            theme === 'dark' ? 'text-white' : 'text-slate-800'
-          }`}>
-            {tr('Untuk Siapa?', 'Who Is It For?')}
-          </h3>
+        {/* Section 3: Roles comparison */}
+        <section id="untuk-siapa" className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
+          <div className="max-w-2xl mb-10">
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
+              {tr('Dirancang untuk alur kelas SMK', 'Built for classroom workflows')}
+            </h2>
+          </div>
 
-          <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-            {/* Siswa */}
-            <div className={`rounded-xl p-8 border-2 transition-colors ${
-              theme === 'dark'
-                ? 'bg-slate-800 border-purple-500/30'
-                : 'bg-white border-purple-200 shadow-lg'
-            }`}>
-              <div className="w-16 h-16 bg-purple-600 rounded-full flex items-center justify-center mb-4 mx-auto">
-                <span className="text-2xl font-bold text-white">S</span>
-              </div>
-              <h4 className={`text-2xl font-bold text-center mb-4 ${
-                theme === 'dark' ? 'text-white' : 'text-slate-800'
-              }`}>
-                {tr('Siswa', 'Student')}
-              </h4>
-              <ul className={`space-y-2 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-600'}`}>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span>
-                  {tr('Tulis dan jalankan kode Python', 'Write and run Python code')}
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span>
-                  {tr('Analisis kualitas kode otomatis', 'Automatic code quality analysis')}
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span>
-                  {tr('Dapatkan saran perbaikan', 'Get improvement suggestions')}
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span>
-                  {tr('Kumpulkan poin dan naik peringkat', 'Collect points and climb ranks')}
-                </li>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div
+              className={`rounded-xl border p-6 sm:p-8 ${
+                isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              }`}
+            >
+              <h3 className="text-xl font-semibold mb-4">{tr('Untuk Siswa', 'For Students')}</h3>
+              <ul className={`space-y-3 text-sm sm:text-base ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                {[
+                  tr('Menulis dan menjalankan kode Python langsung di browser', 'Write and run Python code directly in the browser'),
+                  tr('Membaca penjelasan kode Pylint dan saran perbaikan per baris', 'Read Pylint explanations and line-by-line suggestions'),
+                  tr('Mengerjakan ujian pretest dan posttest dengan timer otomatis', 'Complete timed pretest and posttest refactoring exams'),
+                  tr('Memantau poin latihan dan posisi di peringkat kelas', 'Track practice points and class leaderboard position'),
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-3">
+                    <svg
+                      className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>{item}</span>
+                  </li>
+                ))}
               </ul>
             </div>
 
-            {/* Guru */}
-            <div className={`rounded-xl p-8 border-2 transition-colors ${
-              theme === 'dark'
-                ? 'bg-slate-800 border-purple-500/30'
-                : 'bg-white border-purple-200 shadow-lg'
-            }`}>
-              <div className="w-16 h-16 bg-purple-600 rounded-full flex items-center justify-center mb-4 mx-auto">
-                <span className="text-2xl font-bold text-white">G</span>
-              </div>
-              <h4 className={`text-2xl font-bold text-center mb-4 ${
-                theme === 'dark' ? 'text-white' : 'text-slate-800'
-              }`}>
-                {tr('Guru', 'Teacher')}
-              </h4>
-              <ul className={`space-y-2 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-600'}`}>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span>
-                  {tr('Monitor progress semua siswa', 'Monitor all student progress')}
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span>
-                  {tr('Lihat persentase clean code', 'View clean code percentage')}
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span>
-                  {tr('Analisis statistik kelas', 'Analyze class statistics')}
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span>
-                  {tr('Identifikasi siswa yang perlu bantuan', 'Identify students who need help')}
-                </li>
+            <div
+              className={`rounded-xl border p-6 sm:p-8 ${
+                isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              }`}
+            >
+              <h3 className="text-xl font-semibold mb-4">{tr('Untuk Guru', 'For Teachers')}</h3>
+              <ul className={`space-y-3 text-sm sm:text-base ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                {[
+                  tr('Memantau skor harian (WIB) dan rata-rata setiap siswa per kelas', 'Monitor daily (WIB) and cumulative scores per class'),
+                  tr('Membuat, mengaktifkan, dan mengelola soal ujian Python', 'Create, toggle, and manage Python refactoring exams'),
+                  tr('Mengunggah materi PDF/PPT dan mengekspor rekap nilai ke Excel', 'Upload PDF/PPT materials and export score recaps to Excel'),
+                  tr('Mengidentifikasi siswa yang membutuhkan pendampingan lebih awal', 'Spot students who need extra guidance early'),
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-3">
+                    <svg
+                      className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>{item}</span>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>
-        </div>
-      </div>
+        </section>
+      </main>
 
-      {/* Footer */}
-      <footer className={`py-8 border-t transition-colors duration-300 ${
-        theme === 'dark'
-          ? 'bg-slate-800 border-slate-700'
-          : 'bg-purple-50 border-purple-100'
-      }`}>
-        <div className="max-w-7xl mx-auto px-6 text-center">
-          <p className={theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}>
-            © 2026 Develop By Solikhul Mauludin, S.Pd.
+      <footer
+        className={`border-t py-8 transition-colors duration-150 ${
+          isDark ? 'bg-slate-900 border-slate-800 text-slate-400' : 'bg-white border-slate-200 text-slate-600'
+        }`}
+      >
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
+          <p className="font-medium">
+            CLING &middot; Clean Learning Integrated Gateway
+          </p>
+          <p>
+            &copy; 2026 {tr('Dikembangkan oleh', 'Developed by')} Solikhul Mauludin, S.Pd.
           </p>
         </div>
       </footer>

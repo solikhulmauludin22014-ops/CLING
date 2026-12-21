@@ -55,23 +55,11 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'Hanya akun siswa yang dapat dihapus' }, { status: 400 })
     }
 
-    // Hapus data leaderboard siswa
-    await supabaseAdmin
-      .from('leaderboard')
-      .delete()
-      .eq('student_id', studentId)
-
-    // Hapus data code_submissions siswa
-    await supabaseAdmin
-      .from('code_submissions')
-      .delete()
-      .eq('student_id', studentId)
-
-    // Hapus profil siswa
-    await supabaseAdmin
-      .from('profiles')
-      .delete()
-      .eq('id', studentId)
+    await supabaseAdmin.from('exam_submissions').delete().eq('user_id', studentId)
+    await supabaseAdmin.from('material_progress').delete().eq('user_id', studentId)
+    await supabaseAdmin.from('leaderboard').delete().eq('student_id', studentId)
+    await supabaseAdmin.from('code_submissions').delete().eq('student_id', studentId)
+    await supabaseAdmin.from('profiles').delete().eq('id', studentId)
 
     // Hapus avatar dari storage jika ada
     const { data: avatarFiles } = await supabaseAdmin.storage

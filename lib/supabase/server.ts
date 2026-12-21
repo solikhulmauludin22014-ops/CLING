@@ -1,4 +1,4 @@
-import { createServerClient, type CookieOptions } from '@supabase/ssr'
+import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 
 export async function createClient() {
@@ -18,9 +18,7 @@ export async function createClient() {
               cookieStore.set(name, value, options)
             )
           } catch {
-            // Method `setAll` dipanggil dari Server Component.
-            // Ini bisa diabaikan jika Anda punya middleware yang
-            // me-refresh session user.
+            // Server Components cannot mutate cookies; middleware refreshes the session.
           }
         },
       },

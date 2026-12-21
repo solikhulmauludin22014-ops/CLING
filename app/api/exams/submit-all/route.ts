@@ -28,9 +28,19 @@ export async function POST(request: NextRequest) {
 
     const dataClient = supabaseAdmin ?? supabase
 
+    const { data: examRow } = await dataClient
+      .from('exams')
+      .select('id')
+      .eq('id', examId)
+      .maybeSingle()
+
+    if (!examRow) {
+      return NextResponse.json({ error: 'Exam not found' }, { status: 404 })
+    }
+
     const { data: submission, error: submissionError } = await dataClient
       .from('exam_submissions')
-      .select('id, is_submitted')
+      .select('id, is_submitted, final_score')
       .eq('exam_id', examId)
       .eq('user_id', user.id)
       .maybeSingle()
@@ -41,7 +51,10 @@ export async function POST(request: NextRequest) {
     }
 
     if (submission?.is_submitted) {
-      return NextResponse.json({ success: true, final_score: 0 })
+      return NextResponse.json({
+        success: true,
+        final_score: Number(submission.final_score ?? 0),
+      })
     }
 
     if (!submission) {
@@ -93,9 +106,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Belum ada jawaban yang tersimpan' }, { status: 400 })
     }
 
+    const divisor = Math.max(totalQuestions, answeredQuestions)
     const totalScore = (answers || []).reduce((sum, answer) => sum + Number(answer.answer_score || 0), 0)
-    const rawScore = totalScore / answeredQuestions
-    const finalScore = Math.round(rawScore * 100) / 100
+    const rawScore = totalScore / divisor
+    const finalScore = Math.max(0, Math.round(rawScore * 100) / 100)
 
     const { error: updateError } = await dataClient
       .from('exam_submissions')

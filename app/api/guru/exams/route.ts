@@ -6,7 +6,27 @@ export const dynamic = 'force-dynamic'
 
 export async function GET() {
   try {
-    const dataClient = supabaseAdmin ?? (await createClient())
+    const supabase = await createClient()
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser()
+
+    if (authError || !user) {
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single()
+
+    if (!profile || profile.role !== 'guru') {
+      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 })
+    }
+
+    const dataClient = supabaseAdmin ?? supabase
 
     const { data: exams, error } = await dataClient
       .from('exams')
@@ -27,10 +47,17 @@ export async function GET() {
           .order('order_number', { ascending: true })
       : { data: [] }
 
-    const questionMap = new Map<string, Array<any>>()
+    type QuestionRow = {
+      id: string
+      exam_id: string
+      order_number: number
+      instruction_text: string
+      dirty_code_template: string
+    }
+    const questionMap = new Map<string, QuestionRow[]>()
     ;(questions || []).forEach((question) => {
       const list = questionMap.get(question.exam_id) || []
-      list.push(question)
+      list.push(question as QuestionRow)
       questionMap.set(question.exam_id, list)
     })
 
@@ -82,8 +109,17 @@ export async function POST(request: NextRequest) {
 
     const payload = (await request.json()) as CreateExamPayload
 
-    if (!payload?.title || !payload?.exam_type) {
+    if (
+      !payload?.title?.trim() ||
+      !['pretest', 'posttest'].includes(payload.exam_type)
+    ) {
       return NextResponse.json({ success: false, error: 'Invalid payload' }, { status: 400 })
+    }
+
+    const durationMinutes =
+      payload.duration_minutes !== undefined ? Math.floor(Number(payload.duration_minutes)) : 60
+    if (!Number.isFinite(durationMinutes) || durationMinutes < 1) {
+      return NextResponse.json({ success: false, error: 'Duration must be at least 1 minute' }, { status: 400 })
     }
 
     const dataClient = supabaseAdmin ?? supabase
@@ -91,10 +127,10 @@ export async function POST(request: NextRequest) {
     const { data: createdExam, error: createError } = await dataClient
       .from('exams')
       .insert({
-        title: payload.title,
+        title: payload.title.trim(),
         exam_type: payload.exam_type,
-        duration_minutes: payload.duration_minutes ?? 60,
-        is_active: !!payload.is_active,
+        duration_minutes: durationMinutes,
+        is_active: Boolean(payload.is_active),
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       })

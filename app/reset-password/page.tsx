@@ -2,16 +2,17 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useTheme } from '@/lib/context/ThemeContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import ThemeToggle from '@/components/ThemeToggle'
 
 export default function ResetPasswordPage() {
-  const { theme, toggleTheme } = useTheme()
+  const { theme } = useTheme()
   const { language } = useLanguage()
+  const isDark = theme === 'dark'
   const tr = (id: string, en: string) => (language === 'id' ? id : en)
-  const router = useRouter()
+
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
@@ -25,19 +26,25 @@ export default function ResetPasswordPage() {
   useEffect(() => {
     const checkSession = async () => {
       const supabase = createClient()
-      const { data: { session } } = await supabase.auth.getSession()
-      
+      const {
+        data: { session },
+      } = await supabase.auth.getSession()
+
       if (session) {
         setIsAuthenticated(true)
       } else {
-        // No session, user might not have a valid recovery token
-        setError(tr('Sesi tidak valid. Silakan kirim ulang link reset password.', 'Invalid session. Please request a new reset password link.'))
+        setError(
+          tr(
+            'Sesi tidak valid. Silakan kirim ulang tautan reset password.',
+            'Invalid session. Please request a new password reset link.'
+          )
+        )
       }
       setChecking(false)
     }
 
     checkSession()
-  }, [router])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -45,6 +52,11 @@ export default function ResetPasswordPage() {
 
     if (password.length < 6) {
       setError(tr('Password minimal 6 karakter.', 'Password must be at least 6 characters.'))
+      return
+    }
+
+    if (!/\d/.test(password)) {
+      setError(tr('Password harus mengandung minimal 1 angka.', 'Password must contain at least 1 number.'))
       return
     }
 
@@ -57,10 +69,7 @@ export default function ResetPasswordPage() {
 
     try {
       const supabase = createClient()
-
-      const { error: updateError } = await supabase.auth.updateUser({
-        password,
-      })
+      const { error: updateError } = await supabase.auth.updateUser({ password })
 
       if (updateError) {
         if (updateError.message.includes('should be different')) {
@@ -68,181 +77,173 @@ export default function ResetPasswordPage() {
         } else {
           setError(updateError.message)
         }
-        setLoading(false)
         return
       }
 
       setSuccess(true)
-    } catch (err) {
+    } catch {
       setError(tr('Terjadi kesalahan. Silakan coba lagi.', 'An error occurred. Please try again.'))
     } finally {
       setLoading(false)
     }
   }
 
+  const inputClass = `w-full min-h-[44px] px-4 py-2.5 pr-12 rounded-lg border text-sm transition-colors duration-150 ${
+    isDark
+      ? 'bg-slate-900 border-slate-600 text-slate-100 placeholder-slate-400 focus:border-emerald-400'
+      : 'bg-white border-slate-300 text-slate-900 placeholder-slate-500 focus:border-emerald-700'
+  }`
+
+  const strengthText =
+    password.length >= 12
+      ? tr('Kuat', 'Strong')
+      : password.length >= 8 && /\d/.test(password)
+        ? tr('Cukup kuat', 'Moderate')
+        : password.length >= 6
+          ? tr('Lemah', 'Weak')
+          : tr('Minimal 6 karakter dan 1 angka', 'Minimum 6 characters and 1 number')
+
   return (
-    <div className={`min-h-screen flex items-center justify-center px-4 transition-colors duration-300 ${
-      theme === 'dark' ? 'bg-slate-900' : 'bg-purple-50'
-    }`}>
-      {/* Theme Toggle */}
-      <button
-        onClick={toggleTheme}
-        className={`fixed top-4 right-4 p-3 rounded-full transition-all shadow-lg ${
-          theme === 'dark'
-            ? 'bg-slate-700 hover:bg-slate-600 text-yellow-400'
-            : 'bg-white hover:bg-purple-100 text-purple-600'
-        }`}
-        title={theme === 'dark' ? tr('Mode Terang', 'Light Mode') : tr('Mode Gelap', 'Dark Mode')}
-      >
-        {theme === 'dark' ? (
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+    <div
+      className={`min-h-screen flex flex-col transition-colors duration-150 ${
+        isDark ? 'bg-slate-900 text-slate-50' : 'bg-slate-50 text-slate-900'
+      }`}
+    >
+      <header className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-4 flex items-center justify-between">
+        <Link
+          href="/login"
+          className={`inline-flex items-center gap-2 min-h-[44px] text-sm font-medium transition-colors duration-150 ${
+            isDark ? 'text-slate-300 hover:text-white' : 'text-slate-700 hover:text-slate-900'
+          }`}
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
-        ) : (
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-          </svg>
-        )}
-      </button>
+          <span>{tr('Kembali ke halaman masuk', 'Back to sign in')}</span>
+        </Link>
+        <ThemeToggle />
+      </header>
 
-      <div className="max-w-md w-full">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-block">
-            <div className="flex items-center justify-center space-x-4">
-              <div className="bg-purple-600 text-white p-4 rounded-2xl shadow-lg">
-                <svg
-                  className="w-10 h-10"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
-                  />
-                </svg>
-              </div>
-            </div>
-            <div className="mt-4">
-              <h1 className={`text-3xl font-bold ${theme === 'dark' ? 'text-white' : 'text-purple-700'}`}>
-                Clean Code Analyzer
-              </h1>
-              <p className={theme === 'dark' ? 'text-purple-300' : 'text-purple-500'}>
-                Python • PEP 8 • Pylint
-              </p>
-            </div>
-          </Link>
-        </div>
-
-        {/* Reset Password Card */}
-        <div className={`rounded-2xl shadow-xl p-8 border transition-colors ${
-          theme === 'dark'
-            ? 'bg-slate-800 border-slate-700'
-            : 'bg-white border-purple-100'
-        }`}>
+      <main className="flex-1 flex items-center justify-center px-4 py-8">
+        <div
+          className={`max-w-md w-full rounded-xl border p-6 sm:p-8 ${
+            isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+          }`}
+        >
           {checking ? (
-            <div className="text-center py-8">
-              <svg className="animate-spin h-10 w-10 mx-auto text-purple-600 mb-4" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              <p className={theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}>
-                {tr('Memverifikasi sesi...', 'Verifying session...')}
+            <div className="text-center py-8" role="status">
+              <p className={`text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                {tr('Memverifikasi sesi pemulihan...', 'Verifying recovery session...')}
               </p>
             </div>
           ) : !isAuthenticated && !success ? (
-            <div className="text-center">
-              <div className="bg-yellow-100 border border-yellow-300 text-yellow-700 px-4 py-4 rounded-xl mb-6 flex flex-col items-center gap-2">
-                <span className="text-3xl">⚠️</span>
-                <p className="font-semibold">{tr('Sesi tidak valid', 'Invalid session')}</p>
-                <p className="text-sm">
-                  {tr('Link reset password sudah kadaluarsa atau tidak valid. Silakan kirim ulang link reset password.', 'Reset password link has expired or is invalid. Please request a new reset link.')}
-                </p>
+            <div className="space-y-4">
+              <h1 className="text-xl font-semibold">{tr('Sesi tidak valid', 'Invalid session')}</h1>
+              <div
+                role="alert"
+                className={`px-4 py-3 rounded-lg border text-sm ${
+                  isDark ? 'bg-amber-950/50 border-amber-800 text-amber-200' : 'bg-amber-50 border-amber-200 text-amber-900'
+                }`}
+              >
+                {tr(
+                  'Tautan reset password sudah kedaluwarsa atau tidak valid. Kirim ulang tautan baru.',
+                  'The reset link has expired or is invalid. Request a new link.'
+                )}
               </div>
               <Link
                 href="/lupa-password"
-                className="inline-flex items-center justify-center gap-2 w-full bg-purple-600 hover:bg-purple-700 text-white py-4 rounded-xl font-bold text-lg transition-all shadow-lg shadow-purple-600/30"
+                className="inline-flex items-center justify-center w-full min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150"
               >
-                {tr('📨 Kirim Ulang Link Reset', '📨 Send Reset Link Again')}
+                {tr('Kirim ulang tautan reset', 'Request new reset link')}
               </Link>
             </div>
           ) : success ? (
-            <div className="text-center">
-              <div className="bg-green-100 border border-green-300 text-green-700 px-4 py-4 rounded-xl mb-6 flex flex-col items-center gap-2">
-                <span className="text-3xl">✅</span>
-                <p className="font-semibold">{tr('Password berhasil diubah!', 'Password updated successfully!')}</p>
-                <p className="text-sm">
-                  {tr('Password Anda telah diperbarui. Silakan masuk dengan password baru Anda.', 'Your password has been updated. Please login with your new password.')}
-                </p>
+            <div className="space-y-4">
+              <h1 className="text-xl font-semibold">
+                {tr('Password berhasil diubah', 'Password updated')}
+              </h1>
+              <div
+                role="status"
+                className={`px-4 py-3 rounded-lg border text-sm ${
+                  isDark
+                    ? 'bg-emerald-950/60 border-emerald-800 text-emerald-200'
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                }`}
+              >
+                {tr(
+                  'Password akun Anda telah diperbarui. Silakan masuk dengan password baru.',
+                  'Your password has been updated. Sign in with your new password.'
+                )}
               </div>
               <Link
                 href="/login"
-                className="inline-flex items-center justify-center gap-2 w-full bg-purple-600 hover:bg-purple-700 text-white py-4 rounded-xl font-bold text-lg transition-all shadow-lg shadow-purple-600/30"
+                className="inline-flex items-center justify-center w-full min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150"
               >
-                {tr('🚀 Masuk Sekarang', '🚀 Login Now')}
+                {tr('Masuk sekarang', 'Sign in now')}
               </Link>
             </div>
           ) : (
             <>
-              <h2 className={`text-2xl font-bold text-center mb-2 ${
-                theme === 'dark' ? 'text-white' : 'text-slate-800'
-              }`}>
-                {tr('Reset Password', 'Reset Password')}
-              </h2>
-              <p className={`text-center mb-6 ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
-                {tr('Masukkan password baru Anda', 'Enter your new password')}
+              <h1 className="text-2xl font-semibold tracking-tight">
+                {tr('Atur password baru', 'Set a new password')}
+              </h1>
+              <p className={`mt-1.5 text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                {tr('Gunakan minimal 6 karakter dengan setidaknya 1 angka.', 'Use at least 6 characters including 1 number.')}
               </p>
 
               {error && (
-                <div className="bg-red-100 border border-red-300 text-red-700 px-4 py-3 rounded-xl mb-4 flex items-center gap-2">
-                  <span>❌</span>
+                <div
+                  role="alert"
+                  className={`mt-4 px-4 py-3 rounded-lg border text-sm ${
+                    isDark ? 'bg-red-950/60 border-red-800 text-red-200' : 'bg-red-50 border-red-200 text-red-800'
+                  }`}
+                >
                   {error}
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <form onSubmit={handleSubmit} className="mt-5 space-y-4">
                 <div>
                   <label
-                    htmlFor="password"
-                    className={`block text-sm font-medium mb-2 ${
-                      theme === 'dark' ? 'text-slate-300' : 'text-slate-700'
-                    }`}
+                    htmlFor="reset-password"
+                    className={`block text-sm font-medium mb-1.5 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}
                   >
-                    {tr('🔒 Password Baru', '🔒 New Password')}
+                    {tr('Password baru', 'New password')}
                   </label>
                   <div className="relative">
                     <input
-                      id="password"
+                      id="reset-password"
                       type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder={tr('Minimal 6 karakter', 'Minimum 6 characters')}
+                      placeholder={tr('Minimal 6 karakter dan 1 angka', 'At least 6 characters and 1 number')}
                       required
                       minLength={6}
-                      className={`w-full px-4 py-3 pr-12 rounded-xl border focus:ring-2 focus:ring-purple-500 focus:border-transparent transition ${
-                        theme === 'dark'
-                          ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-400'
-                          : 'bg-white border-purple-200 text-slate-800 placeholder-slate-400'
-                      }`}
+                      className={inputClass}
                     />
                     <button
                       type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className={`absolute right-3 top-1/2 -translate-y-1/2 transition-colors ${
-                        theme === 'dark' ? 'text-slate-400 hover:text-slate-300' : 'text-slate-500 hover:text-slate-700'
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={
+                        showPassword
+                          ? tr('Sembunyikan password baru', 'Hide new password')
+                          : tr('Tampilkan password baru', 'Show new password')
+                      }
+                      aria-pressed={showPassword}
+                      className={`absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg transition-colors duration-150 ${
+                        isDark ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       {showPassword ? (
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M13.875 18.825A10.05 10.05 0 0112 19c-5 0-9.27-3.11-11-7.5a12.1 12.1 0 013.256-4.752m3.357-2.27A9.956 9.956 0 0112 5c5 0 9.27 3.11 11 7.5a12.108 12.108 0 01-4.41 5.264M9.88 9.88a3 3 0 104.24 4.24" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M3 3l18 18" />
                         </svg>
                       ) : (
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
                       )}
                     </button>
@@ -251,84 +252,74 @@ export default function ResetPasswordPage() {
 
                 <div>
                   <label
-                    htmlFor="confirmPassword"
-                    className={`block text-sm font-medium mb-2 ${
-                      theme === 'dark' ? 'text-slate-300' : 'text-slate-700'
-                    }`}
+                    htmlFor="reset-confirm-password"
+                    className={`block text-sm font-medium mb-1.5 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}
                   >
-                    {tr('🔒 Konfirmasi Password Baru', '🔒 Confirm New Password')}
+                    {tr('Konfirmasi password baru', 'Confirm new password')}
                   </label>
                   <div className="relative">
                     <input
-                      id="confirmPassword"
+                      id="reset-confirm-password"
                       type={showConfirmPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder={tr('Ulangi password baru', 'Repeat new password')}
                       required
                       minLength={6}
-                      className={`w-full px-4 py-3 pr-12 rounded-xl border focus:ring-2 focus:ring-purple-500 focus:border-transparent transition ${
-                        theme === 'dark'
-                          ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-400'
-                          : 'bg-white border-purple-200 text-slate-800 placeholder-slate-400'
-                      }`}
+                      className={inputClass}
                     />
                     <button
                       type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className={`absolute right-3 top-1/2 -translate-y-1/2 transition-colors ${
-                        theme === 'dark' ? 'text-slate-400 hover:text-slate-300' : 'text-slate-500 hover:text-slate-700'
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      aria-label={
+                        showConfirmPassword
+                          ? tr('Sembunyikan konfirmasi password', 'Hide password confirmation')
+                          : tr('Tampilkan konfirmasi password', 'Show password confirmation')
+                      }
+                      aria-pressed={showConfirmPassword}
+                      className={`absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg transition-colors duration-150 ${
+                        isDark ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       {showConfirmPassword ? (
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M13.875 18.825A10.05 10.05 0 0112 19c-5 0-9.27-3.11-11-7.5a12.1 12.1 0 013.256-4.752m3.357-2.27A9.956 9.956 0 0112 5c5 0 9.27 3.11 11 7.5a12.108 12.108 0 01-4.41 5.264M9.88 9.88a3 3 0 104.24 4.24" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M3 3l18 18" />
                         </svg>
                       ) : (
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
                       )}
                     </button>
                   </div>
                 </div>
 
-                {/* Password strength indicator */}
                 {password && (
-                  <div className="space-y-2">
-                    <div className="flex gap-1">
+                  <div className="space-y-1.5">
+                    <div className="flex gap-1" aria-hidden="true">
                       {[1, 2, 3, 4].map((level) => (
                         <div
                           key={level}
-                          className={`h-1.5 flex-1 rounded-full transition-colors ${
+                          className={`h-1.5 flex-1 rounded-full transition-colors duration-150 ${
                             password.length >= level * 3
                               ? password.length >= 12
-                                ? 'bg-green-500'
+                                ? 'bg-emerald-600'
                                 : password.length >= 8
-                                  ? 'bg-yellow-500'
-                                  : 'bg-red-500'
-                              : theme === 'dark'
-                                ? 'bg-slate-600'
+                                  ? 'bg-amber-500'
+                                  : 'bg-red-600'
+                              : isDark
+                                ? 'bg-slate-700'
                                 : 'bg-slate-200'
                           }`}
                         />
                       ))}
                     </div>
-                    <p className={`text-xs ${
-                      password.length >= 12
-                        ? 'text-green-500'
-                        : password.length >= 8
-                          ? 'text-yellow-500'
-                          : 'text-red-500'
-                    }`}>
-                      {password.length >= 12
-                        ? tr('💪 Password sangat kuat', '💪 Very strong password')
-                        : password.length >= 8
-                          ? tr('👍 Password cukup kuat', '👍 Strong enough password')
-                          : password.length >= 6
-                            ? tr('⚠️ Password lemah', '⚠️ Weak password')
-                            : tr('❌ Minimal 6 karakter', '❌ Minimum 6 characters')}
+                    <p className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                      {tr('Kekuatan password: ', 'Password strength: ')}
+                      <span className="font-medium">{strengthText}</span>
                     </p>
                   </div>
                 )}
@@ -336,52 +327,15 @@ export default function ResetPasswordPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-purple-600 hover:bg-purple-700 text-white py-4 rounded-xl font-bold text-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-purple-600/30"
+                  className="w-full min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150 disabled:opacity-50"
                 >
-                  {loading ? (
-                    <span className="flex items-center justify-center gap-2">
-                      <svg
-                        className="animate-spin h-5 w-5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        ></circle>
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        ></path>
-                      </svg>
-                      {tr('Menyimpan...', 'Saving...')}
-                    </span>
-                  ) : (
-                    tr('🔐 Simpan Password Baru', '🔐 Save New Password')
-                  )}
+                  {loading ? tr('Menyimpan...', 'Saving...') : tr('Simpan password baru', 'Save new password')}
                 </button>
               </form>
             </>
           )}
         </div>
-
-        {/* Back Link */}
-        <div className="text-center mt-6">
-          <Link
-            href="/login"
-            className={`transition-colors inline-flex items-center gap-2 ${
-              theme === 'dark' ? 'text-purple-400 hover:text-purple-300' : 'text-purple-600 hover:text-purple-700'
-            }`}
-          >
-            {tr('← Kembali ke Login', '← Back to Login')}
-          </Link>
-        </div>
-      </div>
+      </main>
     </div>
   )
 }

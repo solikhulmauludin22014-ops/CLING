@@ -1,133 +1,137 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { createClient } from '@/lib/supabase/client'
 import { useTheme } from '@/lib/context/ThemeContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
-import ThemeToggle from '@/components/ThemeToggle'
+import StudentShell from '@/components/StudentShell'
+
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp'])
+const ALLOWED_IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp'])
+
+function isSafeHttpUrl(url: string): boolean {
+  if (!url) return false
+  try {
+    const parsed = new URL(url)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
 
 const translations = {
   id: {
     title: 'Profil Saya',
-    subtitle: 'Kelola informasi pribadi Anda',
-    navMaterials: 'Materi',
-    navCompiler: 'Compiler',
-    navLeaderboard: 'Leaderboard',
-    navExam: 'Ujian',
-    back: 'Kembali',
-    labelFullName: 'Nama Lengkap',
+    subtitle: 'Kelola informasi akun dan preferensi bahasa',
+    labelFullName: 'Nama lengkap',
     placeholderFullName: 'Nama lengkap Anda',
-    labelNick: 'Nama Panggilan',
+    labelNick: 'Nama panggilan',
     placeholderNick: 'Nama panggilan',
-    labelRole: 'Role',
+    labelRole: 'Peran',
     roleStudent: 'Siswa',
     roleTeacher: 'Guru',
     labelNis: 'NIS',
     placeholderNis: 'Nomor Induk Siswa',
     labelClass: 'Kelas',
-    placeholderClass: 'Kelas (contoh: XI RPL 1)',
-    labelLanguage: 'Bahasa Aplikasi',
-    languageNote: 'Pilihan bahasa akan disimpan untuk sesi berikutnya.',
+    placeholderClass: 'Contoh: XI-1',
+    labelLanguage: 'Bahasa aplikasi',
+    languageNote: 'Pilihan bahasa disimpan untuk sesi berikutnya.',
     btnCancel: 'Batal',
-    btnSave: '💾 Simpan Perubahan',
-    btnSaving: '💾 Menyimpan...',
-    warningTitle: 'Peringatan',
-    warningDesc: 'Menghapus akun akan menghapus semua data Anda secara permanen termasuk profil, riwayat submission, dan data leaderboard. Tindakan ini tidak dapat dibatalkan.',
-    btnDeleteAccount: 'Hapus Akun Saya',
-    cameraHint: 'Klik icon kamera untuk mengubah foto',
+    btnSave: 'Simpan perubahan',
+    btnSaving: 'Menyimpan...',
+    warningTitle: 'Hapus akun',
+    warningDesc:
+      'Menghapus akun akan menghapus profil, riwayat analisis kode, progres ujian, dan peringkat secara permanen. Tindakan ini tidak dapat dibatalkan.',
+    btnDeleteAccount: 'Hapus akun saya',
+    cameraHint: 'JPG, PNG, atau WEBP maksimal 2 MB.',
+    cameraButton: 'Ubah foto profil',
     loadingProfile: 'Memuat profil...',
-    alertNameRequired: 'Nama harus diisi!',
-    alertProfileUpdated: 'Profil berhasil diperbarui!',
-    alertProfileFailed: 'Gagal memperbarui profil',
-    alertFileType: 'File harus berupa gambar!',
-    alertFileSize: 'Ukuran file maksimal 2MB!',
-    alertAvatarSuccess: 'Foto profil berhasil diperbarui!',
-    alertAvatarFailed: 'Gagal mengupload foto profil',
-    deleteModalTitle: 'Hapus Akun?',
-    deleteModalDesc: 'Tindakan ini tidak dapat dibatalkan. Semua data Anda akan dihapus permanen, termasuk:',
+    loadError: 'Gagal memuat data profil. Silakan coba lagi.',
+    retry: 'Muat ulang',
+    alertNameRequired: 'Nama lengkap dan nama panggilan wajib diisi.',
+    alertProfileUpdated: 'Profil berhasil diperbarui.',
+    alertProfileFailed: 'Gagal memperbarui profil.',
+    alertFileType: 'Format file harus JPG, PNG, atau WEBP.',
+    alertFileSize: 'Ukuran file maksimal 2 MB.',
+    alertAvatarSuccess: 'Foto profil berhasil diperbarui.',
+    alertAvatarFailed: 'Gagal mengunggah foto profil.',
+    deleteModalTitle: 'Hapus akun secara permanen',
+    deleteModalDesc: 'Semua data berikut akan dihapus dan tidak dapat dipulihkan:',
     deleteModalList1: 'Profil dan foto profil',
-    deleteModalList2: 'Riwayat submission kode',
-    deleteModalList3: 'Data leaderboard',
-    deleteModalPrompt: 'Ketik kata kunci untuk konfirmasi:',
+    deleteModalList2: 'Riwayat analisis kode dan ujian',
+    deleteModalList3: 'Data peringkat kelas',
+    deleteModalPrompt: 'Ketik kata kunci berikut untuk konfirmasi:',
     deleteConfirmKeyword: 'HAPUS AKUN',
+    deleteModalLabel: 'Konfirmasi hapus akun',
     deleteModalPlaceholder: 'Ketik HAPUS AKUN',
     deleteModalCancel: 'Batal',
-    deleteModalDelete: '🗑️ Hapus Akun',
-    deleteModalDeleting: '🗑️ Menghapus...',
-    deleteConfirmReminder: 'Ketik "HAPUS AKUN" untuk mengkonfirmasi penghapusan.',
-    logoutTitle: 'Keluar?',
-    logoutDesc: 'Apakah Anda yakin ingin keluar?',
-    logoutCancel: '❌ Tidak',
-    logoutConfirm: '✅ Ya, Keluar',
-    logoutButton: 'Keluar',
-    fileDeleteError: 'Gagal menghapus akun',
+    deleteModalDelete: 'Hapus akun',
+    deleteModalDeleting: 'Menghapus...',
+    deleteConfirmReminder: 'Ketik "HAPUS AKUN" untuk mengonfirmasi penghapusan.',
+    fileDeleteError: 'Gagal menghapus akun.',
   },
   en: {
     title: 'My Profile',
-    subtitle: 'Manage your personal information',
-    navMaterials: 'Materials',
-    navCompiler: 'Compiler',
-    navLeaderboard: 'Leaderboard',
-    navExam: 'Exams',
-    back: 'Back',
-    labelFullName: 'Full Name',
+    subtitle: 'Manage your account information and language preference',
+    labelFullName: 'Full name',
     placeholderFullName: 'Your full name',
-    labelNick: 'Nickname',
+    labelNick: 'Display name',
     placeholderNick: 'Preferred name',
     labelRole: 'Role',
     roleStudent: 'Student',
     roleTeacher: 'Teacher',
-    labelNis: 'Student ID',
+    labelNis: 'Student ID (NIS)',
     placeholderNis: 'Student ID number',
     labelClass: 'Class',
-    placeholderClass: 'Class (e.g., XI RPL 1)',
-    labelLanguage: 'Application Language',
-    languageNote: 'Language selection will be saved for your next sessions.',
+    placeholderClass: 'Example: XI-1',
+    labelLanguage: 'Application language',
+    languageNote: 'Your language choice is saved for future sessions.',
     btnCancel: 'Cancel',
-    btnSave: '💾 Save Changes',
-    btnSaving: '💾 Saving...',
-    warningTitle: 'Warning',
-    warningDesc: 'Deleting your account will permanently remove all data including profile, submission history, and leaderboard data. This action cannot be undone.',
-    btnDeleteAccount: 'Delete My Account',
-    cameraHint: 'Click the camera icon to change photo',
+    btnSave: 'Save changes',
+    btnSaving: 'Saving...',
+    warningTitle: 'Delete account',
+    warningDesc:
+      'Deleting your account permanently removes your profile, code submission history, exam records, and ranking data. This action cannot be undone.',
+    btnDeleteAccount: 'Delete my account',
+    cameraHint: 'JPG, PNG, or WEBP up to 2 MB.',
+    cameraButton: 'Change profile photo',
     loadingProfile: 'Loading profile...',
-    alertNameRequired: 'Name is required!',
-    alertProfileUpdated: 'Profile updated successfully!',
-    alertProfileFailed: 'Failed to update profile',
-    alertFileType: 'File must be an image!',
-    alertFileSize: 'Maximum file size is 2MB!',
-    alertAvatarSuccess: 'Profile photo updated successfully!',
-    alertAvatarFailed: 'Failed to upload profile photo',
-    deleteModalTitle: 'Delete Account?',
-    deleteModalDesc: 'This action cannot be undone. All your data will be permanently deleted, including:',
-    deleteModalList1: 'Profile and avatar',
-    deleteModalList2: 'Code submission history',
-    deleteModalList3: 'Leaderboard data',
-    deleteModalPrompt: 'Type the keyword to confirm:',
+    loadError: 'Failed to load profile data. Please try again.',
+    retry: 'Retry',
+    alertNameRequired: 'Full name and display name are required.',
+    alertProfileUpdated: 'Profile updated.',
+    alertProfileFailed: 'Failed to update profile.',
+    alertFileType: 'Only JPG, PNG, or WEBP images are allowed.',
+    alertFileSize: 'Maximum file size is 2 MB.',
+    alertAvatarSuccess: 'Profile photo updated.',
+    alertAvatarFailed: 'Failed to upload profile photo.',
+    deleteModalTitle: 'Permanently delete account',
+    deleteModalDesc: 'All of the following data will be removed permanently:',
+    deleteModalList1: 'Profile and avatar photo',
+    deleteModalList2: 'Code analysis and exam history',
+    deleteModalList3: 'Class ranking data',
+    deleteModalPrompt: 'Type the keyword below to confirm:',
     deleteConfirmKeyword: 'DELETE ACCOUNT',
+    deleteModalLabel: 'Account deletion confirmation',
     deleteModalPlaceholder: 'Type DELETE ACCOUNT',
     deleteModalCancel: 'Cancel',
-    deleteModalDelete: '🗑️ Delete Account',
-    deleteModalDeleting: '🗑️ Deleting...',
+    deleteModalDelete: 'Delete account',
+    deleteModalDeleting: 'Deleting...',
     deleteConfirmReminder: 'Type "DELETE ACCOUNT" to confirm deletion.',
-    logoutTitle: 'Logout?',
-    logoutDesc: 'Are you sure you want to logout?',
-    logoutCancel: '❌ No',
-    logoutConfirm: '✅ Yes, Logout',
-    logoutButton: 'Logout',
-    fileDeleteError: 'Failed to delete account',
-  }
+    fileDeleteError: 'Failed to delete account.',
+  },
 }
 
 export default function SiswaProfilePage() {
   const { theme } = useTheme()
   const { language, setLanguage } = useLanguage()
+  const isDark = theme === 'dark'
+  const t = useCallback(
+    (key: keyof (typeof translations)['id']) => translations[language][key],
+    [language]
+  )
 
-  const t = (key: keyof typeof translations['id']) => translations[language][key]
-  const navMenuLabel = language === 'id' ? 'Menu Navigasi' : 'Navigation Menu'
-  const navToggleLabel = language === 'id' ? 'Buka menu navigasi' : 'Toggle navigation menu'
-  const navCloseLabel = language === 'id' ? 'Tutup menu navigasi' : 'Close navigation menu'
   const [userName, setUserName] = useState('Siswa')
   const [userId, setUserId] = useState('')
   const [profile, setProfile] = useState({
@@ -137,59 +141,106 @@ export default function SiswaProfilePage() {
     role: 'siswa',
     nis: '',
     kelas: '',
-    avatar_url: ''
+    avatar_url: '',
   })
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const [showLogoutModal, setShowLogoutModal] = useState(false)
-  const [showNavMenu, setShowNavMenu] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [alert, setAlert] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const alertTimerRef = useRef<number | null>(null)
 
-  useEffect(() => {
-    loadProfile()
+  const showAlert = useCallback((message: string, type: 'success' | 'error') => {
+    if (alertTimerRef.current !== null) {
+      window.clearTimeout(alertTimerRef.current)
+    }
+    setAlert({ message, type })
+    alertTimerRef.current = window.setTimeout(() => setAlert(null), 3500)
   }, [])
 
-  const loadProfile = async () => {
+  useEffect(() => {
+    return () => {
+      if (alertTimerRef.current !== null) {
+        window.clearTimeout(alertTimerRef.current)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!showDeleteModal) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowDeleteModal(false)
+        setDeleteConfirmText('')
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [showDeleteModal])
+
+  const loadProfile = useCallback(async () => {
+    setLoading(true)
+    setLoadError(null)
     try {
       const supabase = createClient()
-      const { data: { session } } = await supabase.auth.getSession()
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser()
 
-      if (session?.user) {
-        setUserId(session.user.id)
-        setUserName(session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'Siswa')
-
-        const { data: profileData } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', session.user.id)
-          .single()
-
-        if (profileData) {
-          setProfile({
-            name: profileData.name || '',
-            full_name: profileData.full_name || '',
-            email: profileData.email || session.user.email || '',
-            role: profileData.role || 'siswa',
-            nis: profileData.nis || '',
-            kelas: profileData.kelas || '',
-            avatar_url: profileData.avatar_url || ''
-          })
-        }
+      if (authError || !user) {
+        window.location.replace('/login')
+        return
       }
-    } catch (error) {
-      console.error('Error loading profile:', error)
+
+      setUserId(user.id)
+      const fallbackName =
+        (user.user_metadata?.name as string | undefined) || user.email?.split('@')[0] || 'Siswa'
+
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('name, full_name, email, role, nis, kelas, avatar_url')
+        .eq('id', user.id)
+        .maybeSingle()
+
+      if (profileError) {
+        throw profileError
+      }
+
+      const resolvedName = profileData?.full_name || profileData?.name || fallbackName
+      setUserName(resolvedName)
+      setProfile({
+        name: profileData?.name || '',
+        full_name: profileData?.full_name || '',
+        email: profileData?.email || user.email || '',
+        role: profileData?.role || 'siswa',
+        nis: profileData?.nis || '',
+        kelas: profileData?.kelas || '',
+        avatar_url: profileData?.avatar_url || '',
+      })
+    } catch {
+      setLoadError(t('loadError'))
     } finally {
       setLoading(false)
     }
-  }
+  }, [t])
 
-  const handleSaveProfile = async () => {
-    if (!profile.name.trim()) {
+  useEffect(() => {
+    loadProfile()
+  }, [loadProfile])
+
+  const handleSaveProfile = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!userId) return
+
+    const trimmedName = profile.name.trim()
+    const trimmedFullName = profile.full_name.trim()
+
+    if (!trimmedName || !trimmedFullName) {
       showAlert(t('alertNameRequired'), 'error')
       return
     }
@@ -200,20 +251,26 @@ export default function SiswaProfilePage() {
       const { error } = await supabase
         .from('profiles')
         .update({
-          name: profile.name,
-          full_name: profile.full_name,
-          nis: profile.nis,
-          kelas: profile.kelas,
-          updated_at: new Date().toISOString()
+          name: trimmedName,
+          full_name: trimmedFullName,
+          nis: profile.nis.trim(),
+          kelas: profile.kelas.trim(),
+          updated_at: new Date().toISOString(),
         })
         .eq('id', userId)
 
       if (error) throw error
 
-      setUserName(profile.full_name || profile.name)
+      setProfile((prev) => ({
+        ...prev,
+        name: trimmedName,
+        full_name: trimmedFullName,
+        nis: prev.nis.trim(),
+        kelas: prev.kelas.trim(),
+      }))
+      setUserName(trimmedFullName || trimmedName)
       showAlert(t('alertProfileUpdated'), 'success')
-    } catch (error: any) {
-      console.error('Error saving profile:', error)
+    } catch {
       showAlert(t('alertProfileFailed'), 'error')
     } finally {
       setSaving(false)
@@ -222,41 +279,35 @@ export default function SiswaProfilePage() {
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    if (!file) return
+    if (!file || !userId) return
 
-    // Validate file type
-    if (!file.type.startsWith('image/')) {
+    const ext = file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase() || '' : ''
+    if (!ALLOWED_IMAGE_MIMES.has(file.type) || !ALLOWED_IMAGE_EXTS.has(ext)) {
       showAlert(t('alertFileType'), 'error')
+      e.target.value = ''
       return
     }
 
-    // Validate file size (max 2MB)
     if (file.size > 2 * 1024 * 1024) {
       showAlert(t('alertFileSize'), 'error')
+      e.target.value = ''
       return
     }
 
     setUploading(true)
     try {
       const supabase = createClient()
-      
-      // Upload to Supabase Storage
-      const fileExt = file.name.split('.').pop()
-      const fileName = `${userId}-${Date.now()}.${fileExt}`
+      const fileName = `${userId}-${Date.now()}.${ext}`
       const filePath = `avatars/${fileName}`
 
       const { error: uploadError } = await supabase.storage
         .from('avatars')
-        .upload(filePath, file)
+        .upload(filePath, file, { contentType: file.type })
 
       if (uploadError) throw uploadError
 
-      // Get public URL
-      const { data: urlData } = supabase.storage
-        .from('avatars')
-        .getPublicUrl(filePath)
+      const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(filePath)
 
-      // Update profile
       const { error: updateError } = await supabase
         .from('profiles')
         .update({ avatar_url: urlData.publicUrl })
@@ -264,35 +315,32 @@ export default function SiswaProfilePage() {
 
       if (updateError) throw updateError
 
-      setProfile({ ...profile, avatar_url: urlData.publicUrl })
+      setProfile((prev) => ({ ...prev, avatar_url: urlData.publicUrl }))
       showAlert(t('alertAvatarSuccess'), 'success')
-    } catch (error: any) {
-      console.error('Error uploading avatar:', error)
+    } catch {
       showAlert(t('alertAvatarFailed'), 'error')
     } finally {
       setUploading(false)
+      e.target.value = ''
     }
-  }
-
-  const showAlert = (message: string, type: 'success' | 'error') => {
-    setAlert({ message, type })
-    setTimeout(() => setAlert(null), 3000)
   }
 
   const handleLanguageChange = (value: 'id' | 'en') => {
     setLanguage(value)
-    showAlert(value === 'id' ? 'Bahasa berhasil diubah ke Indonesia' : 'Language changed to English', 'success')
+    showAlert(
+      value === 'id' ? 'Bahasa berhasil diubah ke Indonesia.' : 'Language changed to English.',
+      'success'
+    )
   }
 
-  const handleLogout = async () => {
-    const supabase = createClient()
-    await supabase.auth.signOut()
-    window.location.replace('/login')
-  }
+  const isDeleteKeywordValid = [
+    translations.id.deleteConfirmKeyword,
+    translations.en.deleteConfirmKeyword,
+  ].includes(deleteConfirmText.trim())
 
   const handleDeleteAccount = async () => {
-    const isValidKeyword = [translations.id.deleteConfirmKeyword, translations.en.deleteConfirmKeyword].includes(deleteConfirmText.trim())
-    if (!isValidKeyword) {
+    const trimmedKeyword = deleteConfirmText.trim()
+    if (!isDeleteKeywordValid) {
       showAlert(t('deleteConfirmReminder'), 'error')
       return
     }
@@ -302,391 +350,359 @@ export default function SiswaProfilePage() {
       const res = await fetch('/api/auth/delete-account', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirmText: deleteConfirmText }),
+        body: JSON.stringify({ confirmText: trimmedKeyword }),
       })
 
-      const data = await res.json()
-
+      const data = await res.json().catch(() => null)
       if (!res.ok) {
-        throw new Error(data.error || t('fileDeleteError'))
+        throw new Error(data?.error || t('fileDeleteError'))
       }
 
-      // Sign out and redirect
       const supabase = createClient()
       await supabase.auth.signOut()
       window.location.replace('/login')
-    } catch (error: any) {
-      console.error('Error deleting account:', error)
-      showAlert(error.message || t('fileDeleteError'), 'error')
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : t('fileDeleteError')
+      showAlert(message, 'error')
     } finally {
       setDeleting(false)
     }
   }
 
-  if (loading) {
-    return (
-      <div className={`min-h-screen flex items-center justify-center ${theme === 'dark' ? 'bg-slate-900' : 'bg-gray-50'}`}>
-        <div className={`text-xl ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{t('loadingProfile')}</div>
-      </div>
-    )
-  }
+  const inputClass = `w-full min-h-[44px] px-4 py-2.5 rounded-lg border text-sm transition-colors duration-150 ${
+    isDark
+      ? 'bg-slate-900 border-slate-600 text-slate-100 placeholder-slate-400'
+      : 'bg-white border-slate-300 text-slate-900 placeholder-slate-500'
+  }`
+
+  const disabledInputClass = `w-full min-h-[44px] px-4 py-2.5 rounded-lg border text-sm ${
+    isDark
+      ? 'bg-slate-900/60 border-slate-700 text-slate-300'
+      : 'bg-slate-100 border-slate-200 text-slate-600'
+  }`
+
+  const labelClass = `block text-sm font-medium mb-1.5 ${isDark ? 'text-slate-200' : 'text-slate-800'}`
 
   return (
-    <div className={`min-h-screen ${theme === 'dark' ? 'bg-slate-900' : 'bg-gray-50'}`}>
-      {/* Delete Account Modal */}
-      {showDeleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => { setShowDeleteModal(false); setDeleteConfirmText('') }}></div>
-          <div className={`relative rounded-2xl p-8 border shadow-2xl max-w-md w-full mx-4 ${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-red-100'}`}>
-            <div className="text-center">
-              <div className="text-6xl mb-4">⚠️</div>
-              <h3 className={`text-2xl font-bold mb-2 ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{t('deleteModalTitle')}</h3>
-              <p className={`mb-2 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-600'}`}>{t('deleteModalDesc')}</p>
-              <ul className={`text-sm mb-4 text-left list-disc list-inside ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
-                <li>{t('deleteModalList1')}</li>
-                <li>{t('deleteModalList2')}</li>
-                <li>{t('deleteModalList3')}</li>
-              </ul>
-              <p className={`text-sm mb-4 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-600'}`}>
-                {t('deleteModalPrompt')} <strong className="text-red-500">{t('deleteConfirmKeyword')}</strong>
-              </p>
-              <input
-                type="text"
-                value={deleteConfirmText}
-                onChange={(e) => setDeleteConfirmText(e.target.value)}
-                placeholder={t('deleteModalPlaceholder')}
-                className={`w-full px-4 py-3 border rounded-xl mb-6 text-center font-mono focus:ring-2 focus:ring-red-500 focus:border-transparent ${theme === 'dark' ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-400' : 'bg-white border-red-200 text-slate-800 placeholder-slate-400'}`}
-              />
-              <div className="flex gap-4 justify-center">
-                <button onClick={() => { setShowDeleteModal(false); setDeleteConfirmText('') }} className={`px-6 py-3 rounded-xl font-semibold transition-all ${theme === 'dark' ? 'bg-slate-600 hover:bg-slate-500 text-white' : 'bg-gray-200 hover:bg-gray-300 text-slate-800'}`}>
-                  {t('deleteModalCancel')}
-                </button>
-                <button
-                  onClick={handleDeleteAccount}
-                  disabled={deleting || ![translations.id.deleteConfirmKeyword, translations.en.deleteConfirmKeyword].includes(deleteConfirmText.trim())}
-                  className={`px-6 py-3 rounded-xl font-semibold transition-all ${deleting || ![translations.id.deleteConfirmKeyword, translations.en.deleteConfirmKeyword].includes(deleteConfirmText.trim()) ? 'bg-red-300 text-white cursor-not-allowed' : 'bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-500/30'}`}
-                >
-                  {deleting ? t('deleteModalDeleting') : t('deleteModalDelete')}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Logout Modal */}
-      {showLogoutModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowLogoutModal(false)}></div>
-          <div className={`relative rounded-2xl p-8 border shadow-2xl max-w-md w-full mx-4 ${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-purple-100'}`}>
-            <div className="text-center">
-              <div className="text-6xl mb-4">🚪</div>
-              <h3 className={`text-2xl font-bold mb-2 ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{t('logoutTitle')}</h3>
-              <p className={`mb-6 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-600'}`}>{t('logoutDesc')}</p>
-              <div className="flex gap-4 justify-center">
-                <button onClick={() => setShowLogoutModal(false)} className={`px-6 py-3 rounded-xl font-semibold transition-all ${theme === 'dark' ? 'bg-slate-600 hover:bg-slate-500 text-white' : 'bg-gray-200 hover:bg-gray-300 text-slate-800'}`}>
-                  {t('logoutCancel')}
-                </button>
-                <button onClick={handleLogout} className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-semibold transition-all shadow-lg shadow-red-500/30">
-                  {t('logoutConfirm')}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Alert */}
+    <StudentShell title={t('title')} subtitle={t('subtitle')} userName={userName}>
       {alert && (
-        <div className={`fixed top-4 right-4 z-50 px-6 py-4 rounded-xl shadow-lg ${
-          alert.type === 'success' 
-            ? 'bg-green-500 text-white' 
-            : 'bg-red-500 text-white'
-        }`}>
+        <div
+          role={alert.type === 'error' ? 'alert' : 'status'}
+          aria-live="polite"
+          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg text-sm font-medium text-white shadow-lg ${
+            alert.type === 'success' ? 'bg-emerald-700' : 'bg-red-700'
+          }`}
+        >
           {alert.message}
         </div>
       )}
 
-      {/* Animated Background - Dark mode only */}
-      {theme === 'dark' && (
-        <div className="fixed inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
-          <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-purple-600 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '1s' }}></div>
-        </div>
-      )}
-
-      {/* Navbar */}
-      <nav className={`relative z-50 border-b ${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-purple-100 shadow-sm'}`}>
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                onClick={() => setShowNavMenu((prev) => !prev)}
-                className={`p-2 rounded-xl shadow-lg transition-all duration-300 hover:scale-105 ${
-                  showNavMenu ? 'rotate-90' : 'rotate-0'
-                } ${theme === 'dark' ? 'bg-emerald-900/85 hover:bg-emerald-800 text-emerald-200 border border-emerald-400/40' : 'bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-500'}`}
-                aria-label={navToggleLabel}
-              >
-                {showNavMenu ? (
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                ) : (
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 6h16M4 12h16M4 18h16" />
-                  </svg>
-                )}
-              </button>
-
-              <div className="bg-purple-600 p-3 rounded-xl shadow-lg">
-                <span className="text-2xl">👤</span>
-              </div>
-              <div>
-                <h1 className={`text-xl font-bold ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{t('title')}</h1>
-                <p className={`text-sm ${theme === 'dark' ? 'text-purple-300' : 'text-purple-600'}`}>{t('subtitle')}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <ThemeToggle />
-            </div>
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        {loading ? (
+          <div
+            role="status"
+            className={`rounded-xl border p-12 text-center text-sm ${
+              isDark ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-white border-slate-200 text-slate-600'
+            }`}
+          >
+            {t('loadingProfile')}
           </div>
-        </div>
-      </nav>
-
-      {showNavMenu && (
-        <button
-          onClick={() => setShowNavMenu(false)}
-          className="fixed inset-0 z-30 bg-black/30 lg:hidden"
-          aria-label={navCloseLabel}
-        />
-      )}
-
-      <aside
-        className={`fixed left-0 top-0 z-40 h-screen w-72 max-w-[88vw] pt-24 px-4 pb-4 border-r shadow-xl transition-all duration-300 transform ${
-          showNavMenu ? 'translate-x-0 opacity-100' : '-translate-x-[120%] opacity-0 pointer-events-none'
-        } ${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-purple-100'}`}
-      >
-        <div className={`h-full rounded-2xl border p-3 overflow-y-auto ${theme === 'dark' ? 'bg-slate-800/90 border-slate-700' : 'bg-white border-purple-100'}`}>
-          <div className="space-y-2">
-            <p className={`text-xs font-semibold uppercase tracking-wide px-2 ${theme === 'dark' ? 'text-purple-300' : 'text-purple-600'}`}>
-              {navMenuLabel}
-            </p>
-
-            <Link
-              href="/siswa/compiler"
-              className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 ${theme === 'dark' ? 'bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-200 border border-emerald-500/30' : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-700'}`}
-            >
-              💻 {t('navCompiler')}
-            </Link>
-
-            <Link
-              href="/siswa/materi"
-              className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 ${theme === 'dark' ? 'bg-purple-500/20 hover:bg-purple-500/40 text-purple-300 border border-purple-500/30' : 'bg-purple-100 hover:bg-purple-200 text-purple-700'}`}
-            >
-              📚 {t('navMaterials')}
-            </Link>
-
-            <Link
-              href="/siswa/ujian"
-              className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 ${theme === 'dark' ? 'bg-blue-500/20 hover:bg-blue-500/40 text-blue-300 border border-blue-500/30' : 'bg-blue-100 hover:bg-blue-200 text-blue-700'}`}
-            >
-              📝 {t('navExam')}
-            </Link>
-
-            <Link
-              href="/siswa/leaderboard"
-              className={`px-4 py-2 rounded-xl transition-all duration-300 flex items-center gap-2 ${theme === 'dark' ? 'bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30' : 'bg-amber-100 hover:bg-amber-200 text-amber-700'}`}
-            >
-              🏆 {t('navLeaderboard')}
-            </Link>
-
-            <Link
-              href="/siswa/profile"
-              className={`flex items-center justify-between gap-3 px-4 py-2 rounded-xl transition-all cursor-pointer ${theme === 'dark' ? 'bg-slate-700 hover:bg-slate-600' : 'bg-purple-50 hover:bg-purple-100'}`}
-            >
-              <div>
-                <p className={`text-sm font-semibold ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{userName}</p>
-                <p className={`text-xs ${theme === 'dark' ? 'text-purple-300' : 'text-purple-600'}`}>
-                  {profile.role === 'guru' ? t('roleTeacher') : t('roleStudent')}
-                </p>
-              </div>
-              <div className="w-10 h-10 bg-purple-600 rounded-full flex items-center justify-center text-white font-bold shadow-lg">
-                {userName.charAt(0).toUpperCase()}
-              </div>
-            </Link>
-
+        ) : loadError ? (
+          <div
+            role="alert"
+            className={`rounded-xl border p-6 flex flex-wrap items-center justify-between gap-4 ${
+              isDark ? 'bg-red-950/40 border-red-800 text-red-200' : 'bg-red-50 border-red-200 text-red-800'
+            }`}
+          >
+            <p className="text-sm">{loadError}</p>
             <button
-              onClick={() => setShowLogoutModal(true)}
-              className="w-full bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-xl transition-all duration-300 text-left"
+              type="button"
+              onClick={loadProfile}
+              className="min-h-[44px] px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white text-sm font-medium transition-colors duration-150"
             >
-              🚪 {t('logoutButton')}
+              {t('retry')}
             </button>
           </div>
-        </div>
-      </aside>
+        ) : (
+          <>
+            <section
+              aria-labelledby="profile-info-heading"
+              className={`rounded-xl p-5 sm:p-8 border ${
+                isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              }`}
+            >
+              <h2 id="profile-info-heading" className="text-lg font-semibold mb-6">
+                {t('title')}
+              </h2>
 
-      <div className={`transition-all duration-300 ${showNavMenu ? 'lg:ml-72' : 'lg:ml-0'}`}>
-      {/* Main Content */}
-      <main className="relative max-w-4xl mx-auto px-6 py-8">
-        <div className={`rounded-2xl p-8 border shadow-lg ${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-purple-100'}`}>
-          {/* Avatar Section */}
-          <div className="flex flex-col items-center mb-8">
-            <div className="relative">
-              <div className="w-32 h-32 rounded-full overflow-hidden bg-purple-600 flex items-center justify-center text-white text-4xl font-bold shadow-lg">
-                {profile.avatar_url ? (
-                  <img src={profile.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
-                ) : (
-                  userName.charAt(0).toUpperCase()
-                )}
+              <div className="flex flex-col sm:flex-row items-center gap-5 mb-8">
+                <div className="relative">
+                  <div className="w-24 h-24 rounded-full overflow-hidden bg-emerald-700 flex items-center justify-center text-white text-3xl font-semibold">
+                    {isSafeHttpUrl(profile.avatar_url) ? (
+                      <img
+                        src={profile.avatar_url}
+                        alt={userName}
+                        width={96}
+                        height={96}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span>{(userName.trim()[0] || 'S').toUpperCase()}</span>
+                    )}
+                  </div>
+                </div>
+                <div className="text-center sm:text-left space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                    className={`min-h-[44px] px-4 py-2 rounded-lg border text-sm font-medium transition-colors duration-150 disabled:opacity-50 ${
+                      isDark
+                        ? 'bg-slate-900 border-slate-600 text-slate-100 hover:bg-slate-700'
+                        : 'bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-100'
+                    }`}
+                  >
+                    {uploading ? t('btnSaving') : t('cameraButton')}
+                  </button>
+                  <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                    {t('cameraHint')}
+                  </p>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+                </div>
               </div>
+
+              <form onSubmit={handleSaveProfile} className="space-y-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div>
+                    <label htmlFor="profile-full-name" className={labelClass}>
+                      {t('labelFullName')} <span className="text-red-600 dark:text-red-400">*</span>
+                    </label>
+                    <input
+                      id="profile-full-name"
+                      type="text"
+                      required
+                      value={profile.full_name}
+                      onChange={(e) => setProfile((prev) => ({ ...prev, full_name: e.target.value }))}
+                      className={inputClass}
+                      placeholder={t('placeholderFullName')}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="profile-nick" className={labelClass}>
+                      {t('labelNick')} <span className="text-red-600 dark:text-red-400">*</span>
+                    </label>
+                    <input
+                      id="profile-nick"
+                      type="text"
+                      required
+                      value={profile.name}
+                      onChange={(e) => setProfile((prev) => ({ ...prev, name: e.target.value }))}
+                      className={inputClass}
+                      placeholder={t('placeholderNick')}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div>
+                    <label htmlFor="profile-email" className={labelClass}>
+                      Email
+                    </label>
+                    <input id="profile-email" type="email" value={profile.email} disabled className={disabledInputClass} />
+                  </div>
+
+                  <div>
+                    <label htmlFor="profile-role" className={labelClass}>
+                      {t('labelRole')}
+                    </label>
+                    <input
+                      id="profile-role"
+                      type="text"
+                      value={profile.role === 'siswa' ? t('roleStudent') : t('roleTeacher')}
+                      disabled
+                      className={disabledInputClass}
+                    />
+                  </div>
+                </div>
+
+                {profile.role === 'siswa' && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                      <label htmlFor="profile-nis" className={labelClass}>
+                        {t('labelNis')}
+                      </label>
+                      <input
+                        id="profile-nis"
+                        type="text"
+                        value={profile.nis}
+                        onChange={(e) => setProfile((prev) => ({ ...prev, nis: e.target.value }))}
+                        className={inputClass}
+                        placeholder={t('placeholderNis')}
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="profile-kelas" className={labelClass}>
+                        {t('labelClass')}
+                      </label>
+                      <input
+                        id="profile-kelas"
+                        type="text"
+                        value={profile.kelas}
+                        onChange={(e) => setProfile((prev) => ({ ...prev, kelas: e.target.value }))}
+                        className={inputClass}
+                        placeholder={t('placeholderClass')}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label htmlFor="profile-language" className={labelClass}>
+                    {t('labelLanguage')}
+                  </label>
+                  <select
+                    id="profile-language"
+                    value={language}
+                    onChange={(e) => handleLanguageChange(e.target.value as 'id' | 'en')}
+                    className={inputClass}
+                  >
+                    <option value="id">Indonesia</option>
+                    <option value="en">English</option>
+                  </select>
+                  <p className={`text-xs mt-1.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                    {t('languageNote')}
+                  </p>
+                </div>
+
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
+                  <Link
+                    href="/siswa/compiler"
+                    className={`inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg border text-sm font-medium transition-colors duration-150 ${
+                      isDark
+                        ? 'border-slate-600 text-slate-200 hover:bg-slate-700'
+                        : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {t('btnCancel')}
+                  </Link>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="min-h-[44px] px-5 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
+                  >
+                    {saving ? t('btnSaving') : t('btnSave')}
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <section
+              aria-labelledby="danger-zone-heading"
+              className={`rounded-xl p-5 sm:p-8 border ${
+                isDark ? 'bg-slate-800 border-red-900/60' : 'bg-white border-red-200'
+              }`}
+            >
+              <h2 id="danger-zone-heading" className={`text-base font-semibold ${isDark ? 'text-red-300' : 'text-red-700'}`}>
+                {t('warningTitle')}
+              </h2>
+              <p className={`mt-2 text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                {t('warningDesc')}
+              </p>
               <button
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploading}
-                className="absolute bottom-0 right-0 bg-purple-500 hover:bg-purple-600 text-white p-2 rounded-full shadow-lg transition-all disabled:opacity-50"
+                type="button"
+                onClick={() => setShowDeleteModal(true)}
+                className="mt-4 min-h-[44px] px-5 py-2.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-sm font-medium transition-colors duration-150"
               >
-                {uploading ? '⏳' : '📷'}
+                {t('btnDeleteAccount')}
               </button>
+            </section>
+          </>
+        )}
+      </div>
+
+      {showDeleteModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center px-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-account-modal-title"
+        >
+          <div
+            className="absolute inset-0 bg-slate-950/60"
+            onClick={() => {
+              setShowDeleteModal(false)
+              setDeleteConfirmText('')
+            }}
+          />
+          <div
+            className={`relative w-full max-w-md rounded-2xl border p-6 shadow-xl ${
+              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+            }`}
+          >
+            <h2 id="delete-account-modal-title" className="text-lg font-semibold">
+              {t('deleteModalTitle')}
+            </h2>
+            <p className={`mt-2 text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+              {t('deleteModalDesc')}
+            </p>
+            <ul className={`mt-2 text-sm list-disc list-inside space-y-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+              <li>{t('deleteModalList1')}</li>
+              <li>{t('deleteModalList2')}</li>
+              <li>{t('deleteModalList3')}</li>
+            </ul>
+            <div className="mt-4">
+              <label htmlFor="delete-confirm-input" className={labelClass}>
+                {t('deleteModalPrompt')}{' '}
+                <strong className="font-mono text-red-700 dark:text-red-300">{t('deleteConfirmKeyword')}</strong>
+              </label>
               <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleFileChange}
-                className="hidden"
+                id="delete-confirm-input"
+                type="text"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder={t('deleteModalPlaceholder')}
+                className={`${inputClass} font-mono`}
               />
             </div>
-            <p className={`text-sm mt-2 ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>{t('cameraHint')}</p>
-          </div>
-
-          {/* Form */}
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className={`block text-sm font-medium mb-2 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>{t('labelFullName')} <span className="text-red-500">*</span></label>
-                <input
-                  type="text"
-                  value={profile.full_name}
-                  onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
-                  className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent ${theme === 'dark' ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-400' : 'bg-white border-purple-200 text-slate-800 placeholder-slate-500'}`}
-                  placeholder={t('placeholderFullName')}
-                />
-              </div>
-
-              <div>
-                <label className={`block text-sm font-medium mb-2 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>{t('labelNick')} <span className="text-red-500">*</span></label>
-                <input
-                  type="text"
-                  value={profile.name}
-                  onChange={(e) => setProfile({ ...profile, name: e.target.value })}
-                  className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent ${theme === 'dark' ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-400' : 'bg-white border-purple-200 text-slate-800 placeholder-slate-500'}`}
-                  placeholder={t('placeholderNick')}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className={`block text-sm font-medium mb-2 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>Email</label>
-                <input
-                  type="email"
-                  value={profile.email}
-                  disabled
-                  className={`w-full px-4 py-3 border rounded-xl cursor-not-allowed ${theme === 'dark' ? 'bg-slate-900/50 border-slate-700 text-slate-500' : 'bg-gray-100 border-gray-200 text-slate-400'}`}
-                />
-              </div>
-
-              <div>
-                <label className={`block text-sm font-medium mb-2 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>{t('labelRole')}</label>
-                <input
-                  type="text"
-                  value={profile.role === 'siswa' ? t('roleStudent') : t('roleTeacher')}
-                  disabled
-                  className={`w-full px-4 py-3 border rounded-xl cursor-not-allowed ${theme === 'dark' ? 'bg-slate-900/50 border-slate-700 text-slate-500' : 'bg-gray-100 border-gray-200 text-slate-400'}`}
-                />
-              </div>
-            </div>
-
-            {profile.role === 'siswa' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className={`block text-sm font-medium mb-2 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>{t('labelNis')}</label>
-                  <input
-                    type="text"
-                    value={profile.nis}
-                    onChange={(e) => setProfile({ ...profile, nis: e.target.value })}
-                    className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent ${theme === 'dark' ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-400' : 'bg-white border-purple-200 text-slate-800 placeholder-slate-500'}`}
-                    placeholder={t('placeholderNis')}
-                  />
-                </div>
-
-                <div>
-                  <label className={`block text-sm font-medium mb-2 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>{t('labelClass')}</label>
-                  <input
-                    type="text"
-                    value={profile.kelas}
-                    onChange={(e) => setProfile({ ...profile, kelas: e.target.value })}
-                    className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent ${theme === 'dark' ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-400' : 'bg-white border-purple-200 text-slate-800 placeholder-slate-500'}`}
-                    placeholder={t('placeholderClass')}
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Language Settings */}
-            <div>
-              <label className={`block text-sm font-medium mb-2 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
-                {t('labelLanguage')}
-              </label>
-              <select
-                value={language}
-                onChange={(e) => handleLanguageChange(e.target.value as 'id' | 'en')}
-                className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent ${theme === 'dark' ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-purple-200 text-slate-800'}`}
-              >
-                <option value="id">Indonesia</option>
-                <option value="en">English</option>
-              </select>
-              <p className={`text-xs mt-2 ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
-                {t('languageNote')}
-              </p>
-            </div>
-
-            {/* Save Button */}
-            <div className="flex justify-end gap-4">
-              <Link
-                href="/siswa/compiler"
-                className={`px-6 py-3 rounded-xl font-semibold transition-all ${theme === 'dark' ? 'bg-slate-700 hover:bg-slate-600 text-white' : 'bg-gray-200 hover:bg-gray-300 text-slate-800'}`}
-              >
-                {t('btnCancel')}
-              </Link>
+            <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button
-                onClick={handleSaveProfile}
-                disabled={saving}
-                className={`px-6 py-3 rounded-xl font-semibold transition-all ${
-                  saving
-                    ? 'bg-slate-600 text-slate-400 cursor-not-allowed'
-                    : 'bg-purple-600 hover:bg-purple-700 text-white shadow-lg shadow-purple-500/30'
+                type="button"
+                onClick={() => {
+                  setShowDeleteModal(false)
+                  setDeleteConfirmText('')
+                }}
+                className={`min-h-[44px] px-4 py-2 rounded-lg border text-sm font-medium transition-colors duration-150 ${
+                  isDark ? 'border-slate-600 text-slate-200 hover:bg-slate-700' : 'border-slate-300 text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                {saving ? t('btnSaving') : t('btnSave')}
+                {t('deleteModalCancel')}
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteAccount}
+                disabled={deleting || !isDeleteKeywordValid}
+                className={`min-h-[44px] px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
+                  deleting || !isDeleteKeywordValid
+                    ? isDark
+                      ? 'bg-slate-700 text-slate-300'
+                      : 'bg-slate-200 text-slate-700'
+                    : 'bg-red-700 hover:bg-red-800 text-white'
+                }`}
+              >
+                {deleting ? t('deleteModalDeleting') : t('deleteModalDelete')}
               </button>
             </div>
           </div>
         </div>
-
-        {/* Delete Account Section */}
-        <div className={`mt-6 rounded-2xl p-8 border shadow-lg ${theme === 'dark' ? 'bg-slate-800 border-red-900/50' : 'bg-white border-red-200'}`}>
-          <h3 className={`text-lg font-bold mb-2 ${theme === 'dark' ? 'text-red-400' : 'text-red-600'}`}>⚠️ {t('warningTitle')}</h3>
-          <p className={`text-sm mb-4 ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
-            {t('warningDesc')}
-          </p>
-          <button
-            onClick={() => setShowDeleteModal(true)}
-            className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-semibold transition-all shadow-lg shadow-red-500/30"
-          >
-            🗑️ {t('btnDeleteAccount')}
-          </button>
-        </div>
-      </main>
-      </div>
-    </div>
+      )}
+    </StudentShell>
   )
 }

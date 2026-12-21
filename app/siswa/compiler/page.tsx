@@ -1,10 +1,10 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useTheme } from '@/lib/context/ThemeContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
-import ThemeToggle from '@/components/ThemeToggle'
+import StudentShell from '@/components/StudentShell'
 
 interface AnalysisResult {
   final_score: number
@@ -17,7 +17,6 @@ interface AnalysisResult {
   suggestions: string[]
 }
 
-// Interface untuk riwayat submission
 interface HistoryEntry {
   id: string
   code: string
@@ -27,361 +26,178 @@ interface HistoryEntry {
   analysis_result?: AnalysisResult
 }
 
-export default function SiswaCompilerPage() {
-  const { language } = useLanguage()
-  const tr = (id: string, en: string) => (language === 'id' ? id : en)
-  const [userName, setUserName] = useState('Siswa')
-  const getDefaultCode = (lang: string) => lang === 'id'
+const MAX_CODE_CHARS = 50_000
+
+const getDefaultCode = (lang: 'id' | 'en') =>
+  lang === 'id'
     ? `def main():
     """Fungsi utama untuk kalkulasi total pembayaran buku."""
-    # Kalkulasi pembayaran
     harga_buku = 45000
     jumlah_beli = 2
     diskon = 5000
     total_bayar = (harga_buku * jumlah_beli) - diskon
     print(total_bayar)
 
+
 if __name__ == "__main__":
     main()
 `
     : `def main():
     """Main function to calculate total book payment."""
-    # Payment calculation
     book_price = 45000
     quantity = 2
     discount = 5000
     total_payment = (book_price * quantity) - discount
     print(total_payment)
 
+
 if __name__ == "__main__":
     main()
 `
-  const [code, setCode] = useState(() => getDefaultCode(language))
+
+export default function SiswaCompilerPage() {
+  const { theme } = useTheme()
+  const { language } = useLanguage()
+  const isDark = theme === 'dark'
+  const tr = useCallback((id: string, en: string) => (language === 'id' ? id : en), [language])
+
+  const [userName, setUserName] = useState('Siswa')
+  const [code, setCode] = useState(() => getDefaultCode('id'))
+  const [userEditedCode, setUserEditedCode] = useState(false)
   const [output, setOutput] = useState('')
   const [executionTime, setExecutionTime] = useState('')
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [runLoading, setRunLoading] = useState(false)
   const [analysisLoading, setAnalysisLoading] = useState(false)
-  const [showAnalysis, setShowAnalysis] = useState(false)
-  const [alert, setAlert] = useState<{
-    message: string
-    type: 'success' | 'error' | 'warning'
-  } | null>(null)
-  const [cleanCodeScore, setCleanCodeScore] = useState<number>(0)
-  const [lastAnalysisTime, setLastAnalysisTime] = useState<string | null>(null)
-  const [showConfetti, setShowConfetti] = useState(false)
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
-  const gutterRef = useRef<HTMLDivElement | null>(null)
-  const [lineNumbers, setLineNumbers] = useState<string[]>(['1'])
   const [activeTab, setActiveTab] = useState<'output' | 'analysis'>('output')
-  const [showLogoutModal, setShowLogoutModal] = useState(false)
-  const [showNavMenu, setShowNavMenu] = useState(false)
-  
-  // Theme hook
-  const { theme } = useTheme()
-  
-  // History states
+  const [cleanCodeScore, setCleanCodeScore] = useState<number>(0)
+  const [alert, setAlert] = useState<{ message: string; type: 'success' | 'error' | 'warning' } | null>(null)
+
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
+  const [historyError, setHistoryError] = useState<string | null>(null)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
-  const [selectedHistory, setSelectedHistory] = useState<HistoryEntry | null>(null)
+  const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null)
+  const [pendingAction, setPendingAction] = useState<
+    { kind: 'clear' } | { kind: 'loadHistory'; entry: HistoryEntry } | null
+  >(null)
 
-  // Load user data on mount - middleware handles auth
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+  const gutterRef = useRef<HTMLDivElement | null>(null)
+  const alertTimerRef = useRef<number | null>(null)
+
+  const showAlert = useCallback((message: string, type: 'success' | 'error' | 'warning') => {
+    if (alertTimerRef.current !== null) {
+      window.clearTimeout(alertTimerRef.current)
+    }
+    setAlert({ message, type })
+    alertTimerRef.current = window.setTimeout(() => setAlert(null), 4000)
+  }, [])
+
   useEffect(() => {
-    const loadUserData = async () => {
-      try {
-        const supabase = createClient()
-        const { data: { session } } = await supabase.auth.getSession()
-
-        if (session?.user) {
-          // Try to get name from profile first
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('name, full_name')
-            .eq('id', session.user.id)
-            .single()
-
-          if (profile?.full_name || profile?.name) {
-            setUserName(profile.full_name || profile.name)
-          } else {
-            // Fallback to user_metadata (from registration)
-            const userName = session.user.user_metadata?.name || 
-                           session.user.user_metadata?.full_name ||
-                           session.user.email?.split('@')[0] || 
-                           'Siswa'
-            setUserName(userName)
-          }
-        }
-        
-        // Load latest clean code score
-        loadLatestScore()
-        
-        // Load history
-        loadHistory()
-      } catch (error) {
-        console.error('Error loading user data:', error)
+    return () => {
+      if (alertTimerRef.current !== null) {
+        window.clearTimeout(alertTimerRef.current)
       }
     }
-    
-    loadUserData()
   }, [])
 
   useEffect(() => {
-    if (window.innerWidth >= 1024) {
-      setShowNavMenu(true)
+    if (!userEditedCode) {
+      setCode(getDefaultCode(language))
     }
-  }, [])
+  }, [language, userEditedCode])
 
-  // Load submission history
-  const loadHistory = async () => {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (pendingAction) setPendingAction(null)
+        else if (showHistoryModal) setShowHistoryModal(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [pendingAction, showHistoryModal])
+
+  const loadHistory = useCallback(async () => {
     setHistoryLoading(true)
+    setHistoryError(null)
     try {
       const supabase = createClient()
-      const { data: { session } } = await supabase.auth.getSession()
-      
-      if (session?.user) {
-        const { data: submissions, error } = await supabase
-          .from('code_submissions')
-          .select('id, code, clean_code_score, grade, submitted_at, analysis_result')
-          .eq('student_id', session.user.id)
-          .order('submitted_at', { ascending: false })
-          .limit(50)
-        
-        if (error) {
-          console.error('Error loading history:', error)
-        } else {
-          setHistory(submissions || [])
-        }
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+
+      if (!user) return
+
+      const { data: submissions, error } = await supabase
+        .from('code_submissions')
+        .select('id, code, clean_code_score, grade, submitted_at, analysis_result')
+        .eq('student_id', user.id)
+        .order('submitted_at', { ascending: false })
+        .limit(50)
+
+      if (error) throw error
+
+      const list = (submissions || []) as HistoryEntry[]
+      setHistory(list)
+      if (list.length > 0) {
+        setCleanCodeScore(Number(list[0].clean_code_score ?? 0))
       }
-    } catch (error) {
-      console.error('Failed to load history:', error)
+    } catch {
+      setHistoryError(tr('Gagal memuat riwayat analisis.', 'Failed to load analysis history.'))
     } finally {
       setHistoryLoading(false)
     }
-  }
+  }, [tr])
 
   useEffect(() => {
-    if (alert) {
-      const timer = setTimeout(() => setAlert(null), 5000)
-      return () => clearTimeout(timer)
-    }
-  }, [alert])
+    const loadUserAndData = async () => {
+      try {
+        const supabase = createClient()
+        const {
+          data: { user },
+        } = await supabase.auth.getUser()
 
-  useEffect(() => {
-    const count = code.split('\n').length
-    const nums = Array.from({ length: count }, (_, i) => String(i + 1))
-    setLineNumbers(nums)
-  }, [code])
+        if (user) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('name, full_name')
+            .eq('id', user.id)
+            .maybeSingle()
 
-  const loadLatestScore = async () => {
-    try {
-      const supabase = createClient()
-      const { data: { session } } = await supabase.auth.getSession()
-      
-      if (session?.user) {
-        // Get latest submission score
-        const { data: latestSubmission } = await supabase
-          .from('code_submissions')
-          .select('clean_code_score')
-          .eq('student_id', session.user.id)
-          .order('submitted_at', { ascending: false })
-          .limit(1)
-          .single()
-        
-        if (latestSubmission) {
-          setCleanCodeScore(latestSubmission.clean_code_score || 0)
+          const resolvedName =
+            profile?.full_name ||
+            profile?.name ||
+            (user.user_metadata?.name as string | undefined) ||
+            user.email?.split('@')[0] ||
+            'Siswa'
+          setUserName(resolvedName)
         }
+
+        await loadHistory()
+      } catch {
+        // Handled by loadHistory error state
       }
-    } catch (error) {
-      console.error('Failed to load score:', error)
-    }
-  }
-
-  const handleLogout = async () => {
-    const supabase = createClient()
-    await supabase.auth.signOut()
-    window.location.replace('/login')
-  }
-
-  const confirmLogout = () => {
-    setShowLogoutModal(true)
-  }
-
-  const cancelLogout = () => {
-    setShowLogoutModal(false)
-  }
-
-  const showAlertMessage = (
-    message: string,
-    type: 'success' | 'error' | 'warning'
-  ) => {
-    setAlert({ message, type })
-  }
-
-  const syncGutterScroll = () => {
-    if (textareaRef.current && gutterRef.current) {
-      gutterRef.current.scrollTop = textareaRef.current.scrollTop
-    }
-  }
-
-  const handleExecute = async () => {
-    if (!code.trim()) {
-      showAlertMessage(tr('⚠️ Tulis kode terlebih dahulu!', '⚠️ Please write code first!'), 'warning')
-      return
     }
 
-    setLoading(true)
-    setOutput(tr('⏳ Menjalankan kode...', '⏳ Running code...'))
-    setExecutionTime('')
-    setActiveTab('output')
+    loadUserAndData()
+  }, [loadHistory])
 
-    try {
-      const response = await fetch('/api/compiler/execute', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
-      })
+  const lineNumbers = useMemo(
+    () => Array.from({ length: Math.max(1, code.split('\n').length) }, (_, i) => i + 1),
+    [code]
+  )
 
-      const data = await response.json()
-
-      if (data.success) {
-        setOutput(data.output || tr('Tidak ada output', 'No output'))
-        if (data.execution_time) {
-          setExecutionTime(`⚡ ${data.execution_time}ms`)
-        }
-        showAlertMessage(tr('✅ Kode berhasil dijalankan!', '✅ Code executed successfully!'), 'success')
-      } else {
-        setOutput(`❌ Error:\n${data.error}`)
-        showAlertMessage(tr('❌ Ada error dalam kode', '❌ There is an error in the code'), 'error')
-      }
-    } catch (error) {
-      setOutput(tr('🌐 Network error. Silakan coba lagi.', '🌐 Network error. Please try again.'))
-      showAlertMessage(tr('🌐 Koneksi bermasalah', '🌐 Network connection issue'), 'error')
-    } finally {
-      setLoading(false)
+  const historyStats = useMemo(() => {
+    if (history.length === 0) {
+      return { avg: 0, highest: 0, lowest: 0, total: 0, trend: 'stable' as const }
     }
-  }
-
-  const handleAnalyze = async () => {
-    if (!code.trim()) {
-      showAlertMessage(tr('⚠️ Tulis kode terlebih dahulu!', '⚠️ Please write code first!'), 'warning')
-      return
-    }
-
-    setAnalysisLoading(true)
-    setShowAnalysis(false)
-    setActiveTab('analysis')
-
-    try {
-      const response = await fetch('/api/compiler/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, language }),
-      })
-
-      const data = await response.json()
-
-      if (data.success) {
-        setAnalysis(data.analysis)
-        setShowAnalysis(true)
-        const pointsEarned = Math.max(
-          0,
-          Math.round((data.analysis?.final_score || 0) * 10)
-        )
-
-        if (data.pointsSaved) {
-          if (pointsEarned >= 70) {
-            setShowConfetti(true)
-            setTimeout(() => setShowConfetti(false), 3000)
-          }
-          const now = new Date()
-          setLastAnalysisTime(now.toISOString())
-          showAlertMessage(
-            tr(`🎉 Analisis selesai! Skor: ${(data.analysis?.final_score || 0).toFixed(2)}/10`, `🎉 Analysis complete! Score: ${(data.analysis?.final_score || 0).toFixed(2)}/10`),
-            'success'
-          )
-          setCleanCodeScore(data.analysis?.final_score || 0)
-          // Reload history setelah analisis baru
-          loadHistory()
-        } else {
-          showAlertMessage(tr('✅ Analisis selesai!', '✅ Analysis complete!'), 'success')
-          setCleanCodeScore(data.analysis?.final_score || 0)
-          setLastAnalysisTime(new Date().toISOString())
-        }
-      } else {
-        showAlertMessage(tr('❌ Analisis gagal: ', '❌ Analysis failed: ') + (data.error || tr('Error tidak diketahui', 'Unknown error')), 'error')
-      }
-    } catch (error) {
-      showAlertMessage(tr('🌐 Network error. Silakan coba lagi.', '🌐 Network error. Please try again.'), 'error')
-    } finally {
-      setAnalysisLoading(false)
-    }
-  }
-
-  const handleClear = () => {
-    if (confirm(tr('🗑️ Yakin ingin menghapus semua kode?', '🗑️ Are you sure you want to clear all code?'))) {
-      setCode('')
-      setOutput('')
-      setExecutionTime('')
-      setAnalysis(null)
-      setShowAnalysis(false)
-    }
-  }
-
-  const getScoreColor = (score: number) => {
-    if (score >= 9) return 'from-green-400 to-green-500'
-    if (score >= 7) return 'from-purple-400 to-purple-500'
-    if (score >= 5) return 'from-yellow-400 to-orange-500'
-    return 'from-red-400 to-red-500'
-  }
-
-  const getScoreEmoji = (score: number) => {
-    if (score >= 9) return '🏆'
-    if (score >= 7) return '⭐'
-    if (score >= 5) return '👍'
-    return '💪'
-  }
-
-  const getScoreMessage = (score: number) => {
-    if (score >= 9) return tr('Luar Biasa!', 'Excellent!')
-    if (score >= 7) return tr('Bagus Sekali!', 'Great Job!')
-    if (score >= 5) return tr('Cukup Baik', 'Good Enough')
-    return tr('Terus Belajar!', 'Keep Learning!')
-  }
-
-  // Format tanggal untuk riwayat
-  const formatHistoryDate = (dateString: string) => {
-    const date = new Date(dateString)
-    const now = new Date()
-    const diffMs = now.getTime() - date.getTime()
-    const diffMins = Math.floor(diffMs / 60000)
-    const diffHours = Math.floor(diffMs / 3600000)
-    const diffDays = Math.floor(diffMs / 86400000)
-
-    if (diffMins < 1) return tr('Baru saja', 'Just now')
-    if (diffMins < 60) return language === 'id' ? `${diffMins} menit lalu` : `${diffMins} minutes ago`
-    if (diffHours < 24) return language === 'id' ? `${diffHours} jam lalu` : `${diffHours} hours ago`
-    if (diffDays < 7) return language === 'id' ? `${diffDays} hari lalu` : `${diffDays} days ago`
-    
-    return date.toLocaleDateString(language === 'id' ? 'id-ID' : 'en-US', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
-
-  // Hitung statistik dari riwayat
-  const getHistoryStats = () => {
-    if (history.length === 0) return { avg: 0, highest: 0, lowest: 0, total: 0, trend: 'stable' }
-    
-    const scores = history.map(h => h.clean_code_score || 0)
+    const scores = history.map((h) => Number(h.clean_code_score ?? 0))
     const avg = scores.reduce((a, b) => a + b, 0) / scores.length
     const highest = Math.max(...scores)
     const lowest = Math.min(...scores)
-    
-    // Hitung trend (bandingkan 5 terakhir dengan 5 sebelumnya)
+
     let trend: 'up' | 'down' | 'stable' = 'stable'
     if (history.length >= 2) {
       const recent = scores.slice(0, Math.min(5, scores.length))
@@ -393,790 +209,693 @@ if __name__ == "__main__":
         else if (recentAvg < olderAvg - 0.5) trend = 'down'
       }
     }
-    
-    return { avg, highest, lowest, total: history.length, trend }
-  }
 
-  // Load kode dari riwayat ke editor
-  const loadFromHistory = (entry: HistoryEntry) => {
-    if (confirm(tr('📝 Muat kode dari riwayat ini ke editor? Kode saat ini akan diganti.', '📝 Load this history code into editor? Current code will be replaced.'))) {
-      setCode(entry.code)
-      if (entry.analysis_result) {
-        setAnalysis(entry.analysis_result)
-        setShowAnalysis(true)
-        setActiveTab('analysis')
-      }
-      setShowHistoryModal(false)
-      showAlertMessage(tr('✅ Kode berhasil dimuat dari riwayat!', '✅ Code loaded from history successfully!'), 'success')
+    return { avg, highest, lowest, total: history.length, trend }
+  }, [history])
+
+  const syncGutterScroll = () => {
+    if (textareaRef.current && gutterRef.current) {
+      gutterRef.current.scrollTop = textareaRef.current.scrollTop
     }
   }
 
-  // Middleware handles auth - just render the page
+  const handleExecute = async () => {
+    if (!code.trim()) {
+      showAlert(tr('Tulis kode Python terlebih dahulu.', 'Write some Python code first.'), 'warning')
+      return
+    }
+    if (code.length > MAX_CODE_CHARS) {
+      showAlert(tr('Kode melebihi batas 50 KB.', 'Code exceeds the 50 KB limit.'), 'error')
+      return
+    }
+
+    setRunLoading(true)
+    setOutput(tr('Menjalankan kode...', 'Running code...'))
+    setExecutionTime('')
+    setActiveTab('output')
+
+    try {
+      const response = await fetch('/api/compiler/execute', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      })
+
+      if (!response.ok) {
+        setOutput(tr('Layanan compiler sedang mengalami gangguan. Coba lagi.', 'Compiler service returned an error. Please try again.'))
+        showAlert(tr('Gagal menjalankan kode.', 'Failed to execute code.'), 'error')
+        return
+      }
+
+      const data = await response.json()
+      if (data.success) {
+        setOutput(data.output || tr('Program selesai tanpa keluaran teks.', 'Program finished with no output.'))
+        if (data.execution_time) {
+          setExecutionTime(`${data.execution_time} ms`)
+        }
+        showAlert(tr('Kode berhasil dijalankan.', 'Code executed successfully.'), 'success')
+      } else {
+        setOutput(data.error || tr('Terjadi kesalahan saat eksekusi.', 'Execution error occurred.'))
+        showAlert(tr('Ada kesalahan pada kode Anda.', 'There is an error in your code.'), 'error')
+      }
+    } catch {
+      setOutput(tr('Gagal terhubung ke server. Periksa koneksi Anda.', 'Network error. Check your connection and try again.'))
+      showAlert(tr('Koneksi jaringan bermasalah.', 'Network connection issue.'), 'error')
+    } finally {
+      setRunLoading(false)
+    }
+  }
+
+  const handleAnalyze = async () => {
+    if (!code.trim()) {
+      showAlert(tr('Tulis kode Python terlebih dahulu.', 'Write some Python code first.'), 'warning')
+      return
+    }
+    if (code.length > MAX_CODE_CHARS) {
+      showAlert(tr('Kode melebihi batas 50 KB.', 'Code exceeds the 50 KB limit.'), 'error')
+      return
+    }
+
+    setAnalysisLoading(true)
+    setActiveTab('analysis')
+
+    try {
+      const response = await fetch('/api/compiler/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, language }),
+      })
+
+      const data = await response.json().catch(() => null)
+      if (!response.ok || !data?.success) {
+        showAlert(
+          data?.error || tr('Analisis gagal diproses. Silakan coba lagi.', 'Analysis failed. Please try again.'),
+          'error'
+        )
+        return
+      }
+
+      setAnalysis(data.analysis)
+      const score = Number(data.analysis?.final_score ?? 0)
+      setCleanCodeScore(score)
+      showAlert(
+        tr(`Analisis selesai. Skor: ${score.toFixed(2)}/10.`, `Analysis complete. Score: ${score.toFixed(2)}/10.`),
+        'success'
+      )
+
+      if (data.pointsSaved) {
+        await loadHistory()
+      }
+    } catch {
+      showAlert(tr('Gagal terhubung ke server. Silakan coba lagi.', 'Network error. Please try again.'), 'error')
+    } finally {
+      setAnalysisLoading(false)
+    }
+  }
+
+  const executePendingAction = () => {
+    if (!pendingAction) return
+    if (pendingAction.kind === 'clear') {
+      setCode('')
+      setUserEditedCode(true)
+      setOutput('')
+      setExecutionTime('')
+      setAnalysis(null)
+    } else {
+      const entry = pendingAction.entry
+      setCode(entry.code)
+      setUserEditedCode(true)
+      setOutput('')
+      setExecutionTime('')
+      if (entry.analysis_result) {
+        setAnalysis(entry.analysis_result)
+        setActiveTab('analysis')
+      } else {
+        setAnalysis(null)
+      }
+      setShowHistoryModal(false)
+      showAlert(tr('Kode dimuat dari riwayat.', 'Code loaded from history.'), 'success')
+    }
+    setPendingAction(null)
+  }
+
+  const copyCodeToClipboard = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      showAlert(tr('Kode berhasil disalin.', 'Code copied to clipboard.'), 'success')
+    } catch {
+      showAlert(tr('Gagal menyalin kode ke clipboard.', 'Could not copy code to clipboard.'), 'error')
+    }
+  }
+
+  const formatHistoryDate = (dateString: string) => {
+    const date = new Date(dateString)
+    if (Number.isNaN(date.getTime())) return '-'
+    return date.toLocaleDateString(language === 'id' ? 'id-ID' : 'en-US', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
+
+  const scoreToneClass = (score: number) => {
+    if (score >= 8.0) {
+      return isDark
+        ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
+        : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+    }
+    if (score >= 6.0) {
+      return isDark
+        ? 'bg-sky-950 text-sky-200 border-sky-800'
+        : 'bg-sky-50 text-sky-900 border-sky-200'
+    }
+    if (score >= 4.0) {
+      return isDark
+        ? 'bg-amber-950 text-amber-200 border-amber-800'
+        : 'bg-amber-50 text-amber-900 border-amber-200'
+    }
+    return isDark
+      ? 'bg-red-950 text-red-200 border-red-800'
+      : 'bg-red-50 text-red-800 border-red-200'
+  }
+
+  const scorePercentage = Math.min(100, Math.max(0, Math.round((cleanCodeScore / 10) * 100)))
+
   return (
-    <div className={`min-h-screen transition-colors duration-300 ${
-      theme === 'dark' ? 'bg-slate-900' : 'bg-white'
-    }`}>
-      {/* Logout Confirmation Modal */}
-      {showLogoutModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div 
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={cancelLogout}
-          ></div>
-          <div className={`relative rounded-2xl p-8 border shadow-2xl max-w-md w-full mx-4 ${
-            theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-purple-200'
-          }`}>
-            <div className="text-center">
-              <div className="text-6xl mb-4">🚪</div>
-              <h3 className={`text-2xl font-bold mb-2 ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{tr('Keluar?', 'Logout?')}</h3>
-              <p className={`mb-6 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-600'}`}>{tr('Apakah kamu yakin ingin keluar dari aplikasi?', 'Are you sure you want to logout from the app?')}</p>
-              <div className="flex gap-4 justify-center">
-                <button
-                  onClick={cancelLogout}
-                  className="px-6 py-3 bg-slate-600 hover:bg-slate-500 text-white rounded-xl font-semibold transition-all duration-300"
-                >
-                  {tr('❌ Tidak', '❌ No')}
-                </button>
-                <button
-                  onClick={handleLogout}
-                  className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-semibold transition-all duration-300 shadow-lg shadow-red-500/30"
-                >
-                  {tr('✅ Ya, Keluar', '✅ Yes, Logout')}
-                </button>
-              </div>
-            </div>
-          </div>
+    <StudentShell
+      title={tr('Compiler Python', 'Python Compiler')}
+      subtitle={tr('Tulis, jalankan, dan evaluasi Clean Code PEP 8', 'Write, execute, and evaluate PEP 8 Clean Code')}
+      userName={userName}
+      headerRight={
+        <div
+          className={`hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-mono tabular-nums ${scoreToneClass(
+            cleanCodeScore
+          )}`}
+        >
+          <span>{tr('Skor terakhir', 'Latest score')}</span>
+          <strong className="font-semibold">{cleanCodeScore.toFixed(2)}/10</strong>
+        </div>
+      }
+    >
+      {alert && (
+        <div
+          role={alert.type === 'error' ? 'alert' : 'status'}
+          aria-live="polite"
+          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg text-sm font-medium text-white shadow-lg flex items-center gap-3 ${
+            alert.type === 'success'
+              ? 'bg-emerald-700'
+              : alert.type === 'warning'
+                ? 'bg-amber-700'
+                : 'bg-red-700'
+          }`}
+        >
+          <span>{alert.message}</span>
+          <button
+            type="button"
+            onClick={() => setAlert(null)}
+            aria-label={tr('Tutup notifikasi', 'Dismiss notification')}
+            className="inline-flex items-center justify-center min-h-[32px] min-w-[32px] rounded hover:bg-white/15"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
       )}
 
-      {/* History Modal */}
-      {showHistoryModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div 
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-            onClick={() => setShowHistoryModal(false)}
-          ></div>
-          <div className={`relative rounded-2xl border shadow-2xl w-full max-w-4xl max-h-[85vh] overflow-hidden flex flex-col ${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-purple-100'}`}>
-            {/* Header */}
-            <div className={`p-6 border-b ${theme === 'dark' ? 'border-slate-700 bg-purple-600/20' : 'border-purple-100 bg-purple-50'}`}>
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-3">
-                  <span className="text-4xl">📜</span>
-                  <div>
-                    <h2 className={`text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{tr('Riwayat Clean Code', 'Clean Code History')}</h2>
-                    <p className={`text-sm ${theme === 'dark' ? 'text-purple-300' : 'text-purple-600'}`}>{tr('Pantau perkembangan nilai clean code kamu', 'Track your clean code score progress')}</p>
-                  </div>
-                </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          {/* Code Editor Panel */}
+          <section
+            aria-labelledby="editor-heading"
+            className={`xl:col-span-7 rounded-xl border overflow-hidden ${
+              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+            }`}
+          >
+            <div
+              className={`px-4 py-3 border-b flex flex-wrap items-center justify-between gap-3 ${
+                isDark ? 'bg-slate-900/60 border-slate-700' : 'bg-slate-50 border-slate-200'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <h2 id="editor-heading" className="text-sm font-mono font-semibold">
+                  main.py
+                </h2>
+                <span className={`text-xs font-mono tabular-nums ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                  ({lineNumbers.length} {tr('baris', 'lines')})
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
                 <button
-                  onClick={() => setShowHistoryModal(false)}
-                  className={`text-2xl transition-colors ${theme === 'dark' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-600'}`}
+                  type="button"
+                  onClick={handleExecute}
+                  disabled={runLoading}
+                  className="min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
                 >
-                  ✕
+                  {runLoading ? tr('Menjalankan...', 'Running...') : tr('Jalankan', 'Run')}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAnalyze}
+                  disabled={analysisLoading}
+                  className={`min-h-[44px] px-4 py-2 rounded-lg border text-sm font-medium transition-colors duration-150 disabled:opacity-50 ${
+                    isDark
+                      ? 'bg-slate-800 border-emerald-600 text-emerald-300 hover:bg-slate-700'
+                      : 'bg-emerald-50 border-emerald-600 text-emerald-800 hover:bg-emerald-100'
+                  }`}
+                >
+                  {analysisLoading ? tr('Menganalisis...', 'Analyzing...') : tr('Analisis PEP 8', 'Analyze PEP 8')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingAction({ kind: 'clear' })}
+                  aria-label={tr('Hapus semua kode di editor', 'Clear editor code')}
+                  title={tr('Bersihkan editor', 'Clear editor')}
+                  className={`inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-3 rounded-lg border text-sm transition-colors duration-150 ${
+                    isDark
+                      ? 'border-slate-600 text-slate-300 hover:bg-slate-700'
+                      : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
                 </button>
               </div>
-              
-              {/* Stats Summary */}
-              {history.length > 0 && (
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-4">
-                  <div className={`rounded-xl p-3 text-center ${theme === 'dark' ? 'bg-slate-700' : 'bg-white'}`}>
-                    <p className={`text-xs ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>{tr('Total Submit', 'Total Submissions')}</p>
-                    <p className={`text-xl font-bold ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{getHistoryStats().total}</p>
-                  </div>
-                  <div className={`rounded-xl p-3 text-center ${theme === 'dark' ? 'bg-slate-700' : 'bg-white'}`}>
-                    <p className={`text-xs ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>{tr('Rata-rata', 'Average')}</p>
-                    <p className="text-xl font-bold text-purple-500">{getHistoryStats().avg.toFixed(2)}</p>
-                  </div>
-                  <div className={`rounded-xl p-3 text-center ${theme === 'dark' ? 'bg-slate-700' : 'bg-white'}`}>
-                    <p className={`text-xs ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>{tr('Tertinggi', 'Highest')}</p>
-                    <p className="text-xl font-bold text-green-500">{getHistoryStats().highest.toFixed(2)}</p>
-                  </div>
-                  <div className={`rounded-xl p-3 text-center ${theme === 'dark' ? 'bg-slate-700' : 'bg-white'}`}>
-                    <p className={`text-xs ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>{tr('Terendah', 'Lowest')}</p>
-                    <p className="text-xl font-bold text-red-500">{getHistoryStats().lowest.toFixed(2)}</p>
-                  </div>
-                  <div className={`rounded-xl p-3 text-center ${theme === 'dark' ? 'bg-slate-700' : 'bg-white'}`}>
-                    <p className={`text-xs ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>{tr('Trend', 'Trend')}</p>
-                    <p className="text-xl font-bold">
-                      {getHistoryStats().trend === 'up' && <span className="text-green-500">📈 {tr('Naik', 'Up')}</span>}
-                      {getHistoryStats().trend === 'down' && <span className="text-red-500">📉 {tr('Turun', 'Down')}</span>}
-                      {getHistoryStats().trend === 'stable' && <span className="text-yellow-500">➡️ {tr('Stabil', 'Stable')}</span>}
-                    </p>
-                  </div>
-                </div>
-              )}
             </div>
 
-            {/* History List */}
-            <div className="flex-1 overflow-y-auto p-4">
-              {historyLoading ? (
-                <div className="flex flex-col items-center justify-center py-12">
-                  <div className="text-5xl animate-bounce">📊</div>
-                  <p className={`mt-4 ${theme === 'dark' ? 'text-white' : 'text-slate-600'}`}>{tr('Memuat riwayat...', 'Loading history...')}</p>
-                </div>
-              ) : history.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12">
-                  <div className="text-6xl mb-4">📭</div>
-                  <p className={`text-lg font-semibold ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{tr('Belum ada riwayat', 'No history yet')}</p>
-                  <p className={`text-sm mt-1 ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>{tr('Klik "Analyze" untuk mulai menganalisis kode', 'Click "Analyze" to start analyzing code')}</p>
+            <div className="flex bg-slate-950 text-slate-100">
+              <div
+                ref={gutterRef}
+                aria-hidden="true"
+                className="w-12 py-4 pr-3 pl-2 text-right font-mono text-xs leading-6 text-slate-400 bg-slate-900 border-r border-slate-800 select-none overflow-hidden h-[420px] sm:h-[480px] tabular-nums"
+              >
+                {lineNumbers.map((num) => (
+                  <div key={num}>{num}</div>
+                ))}
+              </div>
+              <div className="flex-1 min-w-0">
+                <label htmlFor="python-code-editor" className="sr-only">
+                  {tr('Editor kode Python', 'Python code editor')}
+                </label>
+                <textarea
+                  id="python-code-editor"
+                  ref={textareaRef}
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value)
+                    setUserEditedCode(true)
+                  }}
+                  onScroll={syncGutterScroll}
+                  spellCheck={false}
+                  placeholder={tr('# Tulis kode Python Anda di sini', '# Write your Python code here')}
+                  className="w-full h-[420px] sm:h-[480px] p-4 bg-slate-950 text-slate-100 font-mono text-xs sm:text-sm leading-6 resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Output & Analysis Panel */}
+          <section
+            aria-label={tr('Keluaran dan hasil analisis', 'Output and analysis results')}
+            className={`xl:col-span-5 rounded-xl border overflow-hidden ${
+              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+            }`}
+          >
+            <div
+              role="tablist"
+              aria-label={tr('Tab hasil compiler', 'Compiler result tabs')}
+              className={`grid grid-cols-2 border-b ${isDark ? 'border-slate-700' : 'border-slate-200'}`}
+            >
+              <button
+                type="button"
+                role="tab"
+                id="tab-output"
+                aria-selected={activeTab === 'output'}
+                aria-controls="panel-output"
+                onClick={() => setActiveTab('output')}
+                className={`min-h-[44px] px-4 py-3 text-sm font-medium transition-colors duration-150 border-b-2 ${
+                  activeTab === 'output'
+                    ? isDark
+                      ? 'border-emerald-400 text-emerald-300 bg-slate-900/40'
+                      : 'border-emerald-700 text-emerald-800 bg-emerald-50/60'
+                    : isDark
+                      ? 'border-transparent text-slate-300 hover:text-white'
+                      : 'border-transparent text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {tr('Keluaran', 'Output')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-analysis"
+                aria-selected={activeTab === 'analysis'}
+                aria-controls="panel-analysis"
+                onClick={() => setActiveTab('analysis')}
+                className={`min-h-[44px] px-4 py-3 text-sm font-medium transition-colors duration-150 border-b-2 ${
+                  activeTab === 'analysis'
+                    ? isDark
+                      ? 'border-emerald-400 text-emerald-300 bg-slate-900/40'
+                      : 'border-emerald-700 text-emerald-800 bg-emerald-50/60'
+                    : isDark
+                      ? 'border-transparent text-slate-300 hover:text-white'
+                      : 'border-transparent text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {tr('Analisis PEP 8', 'PEP 8 Analysis')}
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 h-[420px] sm:h-[480px] overflow-y-auto scrollbar-thin">
+              {activeTab === 'output' ? (
+                <div id="panel-output" role="tabpanel" aria-labelledby="tab-output" className="space-y-3">
+                  {executionTime && (
+                    <p className={`text-xs font-mono tabular-nums ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                      {tr('Waktu eksekusi:', 'Execution time:')} {executionTime}
+                    </p>
+                  )}
+                  <pre className="bg-slate-950 text-emerald-300 font-mono text-xs sm:text-sm rounded-lg p-4 min-h-[260px] overflow-x-auto whitespace-pre-wrap break-words">
+                    {output || tr('Klik "Jalankan" untuk melihat keluaran program Python Anda.', 'Click "Run" to view your Python program output.')}
+                  </pre>
                 </div>
               ) : (
-                <div className="space-y-3">
-                  {history.map((entry, index) => (
-                    <div
-                      key={entry.id}
-                      className={`rounded-xl p-4 border transition-all duration-300 cursor-pointer ${
-                        selectedHistory?.id === entry.id 
-                          ? 'border-purple-500 bg-purple-500/10' 
-                          : theme === 'dark' ? 'bg-slate-700/50 border-slate-600 hover:border-slate-500' : 'bg-purple-50 border-purple-100 hover:border-purple-300'
-                      }`}
-                      onClick={() => setSelectedHistory(selectedHistory?.id === entry.id ? null : entry)}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                          {/* Rank Badge */}
-                          <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold ${
-                            index === 0 ? 'bg-gradient-to-r from-yellow-400 to-orange-500 text-white' :
-                            index === 1 ? 'bg-gradient-to-r from-slate-300 to-slate-400 text-slate-800' :
-                            index === 2 ? 'bg-gradient-to-r from-amber-600 to-amber-700 text-white' :
-                            'bg-slate-700 text-slate-300'
-                          }`}>
-                            #{index + 1}
-                          </div>
-                          
-                          {/* Info */}
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className={`font-semibold ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>
-                                {tr('Skor', 'Score')}: {(entry.clean_code_score || 0).toFixed(2)}/10
-                              </span>
-                              <span className={`px-2 py-0.5 rounded text-xs font-medium ${
-                                (entry.clean_code_score || 0) >= 8 ? 'bg-green-500/30 text-green-300' :
-                                (entry.clean_code_score || 0) >= 6 ? 'bg-purple-500/30 text-purple-300' :
-                                (entry.clean_code_score || 0) >= 4 ? 'bg-yellow-500/30 text-yellow-300' :
-                                'bg-red-500/30 text-red-300'
-                              }`}>
-                                {entry.grade || `${(entry.clean_code_score || 0).toFixed(2)}/10`}
-                              </span>
-                            </div>
-                            <p className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
-                              {formatHistoryDate(entry.submitted_at)}
-                            </p>
-                          </div>
+                <div id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" className="space-y-4">
+                  {analysisLoading ? (
+                    <div role="status" className={`py-12 text-center text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                      {tr('Menganalisis kode dengan Pylint...', 'Analyzing code with Pylint...')}
+                    </div>
+                  ) : analysis ? (
+                    <>
+                      <div className={`rounded-lg border p-4 flex items-center justify-between gap-4 ${scoreToneClass(analysis.final_score)}`}>
+                        <div>
+                          <p className="text-xs font-medium">{tr('Skor Clean Code', 'Clean Code Score')}</p>
+                          <p className="mt-1 font-mono text-2xl font-semibold tabular-nums">
+                            {analysis.final_score.toFixed(2)} / 10
+                          </p>
                         </div>
+                        <span className="font-mono text-sm font-medium">{analysis.grade}</span>
+                      </div>
 
-                        {/* Score Visual */}
-                        <div className="flex items-center gap-3">
-                          <div className={`w-24 h-2 rounded-full overflow-hidden ${theme === 'dark' ? 'bg-slate-700' : 'bg-gray-200'}`}>
-                            <div 
-                              className={`h-full rounded-full transition-all duration-500 ${
-                                (entry.clean_code_score || 0) >= 8 ? 'bg-green-500' :
-                                (entry.clean_code_score || 0) >= 6 ? 'bg-purple-500' :
-                                (entry.clean_code_score || 0) >= 4 ? 'bg-yellow-500' :
-                                'bg-red-500'
-                              }`}
-                              style={{ width: `${((entry.clean_code_score || 0) / 10) * 100}%` }}
-                            ></div>
-                          </div>
-                          <span className="text-2xl">
-                            {(entry.clean_code_score || 0) >= 8 ? '🏆' :
-                             (entry.clean_code_score || 0) >= 6 ? '⭐' :
-                             (entry.clean_code_score || 0) >= 4 ? '👍' : '💪'}
-                          </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+                          <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                            {tr('Penamaan', 'Names')}
+                          </p>
+                          <p className="mt-1 font-mono text-base font-semibold tabular-nums">
+                            {Math.round(analysis.breakdown.meaningful_names.score)}%
+                          </p>
+                        </div>
+                        <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+                          <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                            {tr('Duplikasi', 'Duplication')}
+                          </p>
+                          <p className="mt-1 font-mono text-base font-semibold tabular-nums">
+                            {Math.round(analysis.breakdown.code_duplication.score)}%
+                          </p>
+                        </div>
+                        <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+                          <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                            {tr('Kualitas PEP 8', 'PEP 8 Quality')}
+                          </p>
+                          <p className="mt-1 font-mono text-base font-semibold tabular-nums">
+                            {Math.round(analysis.breakdown.code_quality.score)}%
+                          </p>
                         </div>
                       </div>
 
-                      {/* Expanded View */}
-                      {selectedHistory?.id === entry.id && (
-                        <div className="mt-4 pt-4 border-t border-white/10">
-                          {/* Code Preview */}
-                          <div className="mb-3">
-                            <p className="text-xs text-slate-400 mb-1">{tr('Preview Kode:', 'Code Preview:')}</p>
-                            <pre className="bg-slate-900/50 rounded-lg p-3 text-xs text-green-400 font-mono overflow-x-auto max-h-32 overflow-y-auto">
-                              {entry.code.slice(0, 500)}{entry.code.length > 500 ? '...' : ''}
-                            </pre>
-                          </div>
-                          
-                          {/* Actions */}
-                          <div className="flex gap-2">
+                      <div className="space-y-1.5">
+                        <h3 className="text-sm font-semibold">{tr('Saran perbaikan', 'Improvement notes')}</h3>
+                        <div
+                          className={`rounded-lg border p-3.5 font-mono text-xs leading-5 space-y-1 max-h-60 overflow-y-auto scrollbar-thin ${
+                            isDark ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'
+                          }`}
+                        >
+                          {analysis.suggestions.filter(Boolean).map((line, i) => (
+                            <p key={i} className="whitespace-pre-wrap break-words">
+                              {line}
+                            </p>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <div className={`py-12 text-center text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                      {tr(
+                        'Klik "Analisis PEP 8" untuk memeriksa penamaan, duplikasi, dan skor Pylint.',
+                        'Click "Analyze PEP 8" to inspect naming, duplication, and Pylint score.'
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+
+        {/* Progress & History Summary */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
+          <section
+            aria-labelledby="progress-heading"
+            className={`md:col-span-7 rounded-xl border p-5 space-y-4 ${
+              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="progress-heading" className="text-base font-semibold">
+                {tr('Riwayat & Progres Analisis', 'Analysis Progress & History')}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowHistoryModal(true)}
+                className={`min-h-[44px] px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors duration-150 ${
+                  isDark
+                    ? 'border-slate-600 text-slate-200 hover:bg-slate-700'
+                    : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                {tr('Lihat semua riwayat', 'View all history')} ({historyStats.total})
+              </button>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between text-xs mb-1.5">
+                <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>
+                  {tr('Skor terakhir terhadap nilai maksimal (10.0)', 'Latest score vs maximum (10.0)')}
+                </span>
+                <span className="font-mono font-semibold tabular-nums">{scorePercentage}%</span>
+              </div>
+              <div className={`h-2.5 w-full rounded-full overflow-hidden ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`}>
+                <div
+                  className="h-full bg-emerald-600 dark:bg-emerald-500 transition-[width] duration-200"
+                  style={{ width: `${scorePercentage}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 pt-1">
+              <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+                <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{tr('Rata-rata', 'Average')}</p>
+                <p className="mt-1 font-mono text-lg font-semibold tabular-nums">{historyStats.avg.toFixed(1)}</p>
+              </div>
+              <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+                <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{tr('Tertinggi', 'Highest')}</p>
+                <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                  {historyStats.highest.toFixed(1)}
+                </p>
+              </div>
+              <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+                <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{tr('Total', 'Total')}</p>
+                <p className="mt-1 font-mono text-lg font-semibold tabular-nums">{historyStats.total}</p>
+              </div>
+            </div>
+          </section>
+
+          <section
+            aria-labelledby="pep8-reminder-heading"
+            className={`md:col-span-5 rounded-xl border p-5 space-y-3 ${
+              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+            }`}
+          >
+            <h2 id="pep8-reminder-heading" className="text-base font-semibold">
+              {tr('Panduan ringkas PEP 8', 'Quick PEP 8 checklist')}
+            </h2>
+            <ul className={`space-y-2 text-sm ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+              <li>{tr('1. Gunakan snake_case untuk variabel dan fungsi.', '1. Use snake_case for variables and functions.')}</li>
+              <li>{tr('2. Pakai 4 spasi untuk indentasi, hindari tab.', '2. Use 4 spaces per indent level; avoid tabs.')}</li>
+              <li>{tr('3. Maksimal 79 karakter per baris.', '3. Keep lines at most 79 characters long.')}</li>
+              <li>{tr('4. Tambahkan docstring pada fungsi utama.', '4. Add a concise docstring to key functions.')}</li>
+            </ul>
+          </section>
+        </div>
+      </div>
+
+      {/* History Modal */}
+      {showHistoryModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center px-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="history-modal-title"
+        >
+          <div className="absolute inset-0 bg-slate-950/60" onClick={() => setShowHistoryModal(false)} />
+          <div
+            className={`relative w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl border shadow-xl ${
+              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+            }`}
+          >
+            <div className={`px-5 py-4 border-b flex items-center justify-between ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
+              <h2 id="history-modal-title" className="text-lg font-semibold">
+                {tr('Riwayat Analisis Kode', 'Code Analysis History')}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowHistoryModal(false)}
+                aria-label={tr('Tutup dialog riwayat', 'Close history dialog')}
+                className={`inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg ${
+                  isDark ? 'text-slate-300 hover:bg-slate-700' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-3 scrollbar-thin">
+              {historyLoading ? (
+                <p role="status" className={`text-sm text-center py-8 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                  {tr('Memuat riwayat...', 'Loading history...')}
+                </p>
+              ) : historyError ? (
+                <div role="alert" className="text-center py-8 space-y-3">
+                  <p className={`text-sm ${isDark ? 'text-red-300' : 'text-red-700'}`}>{historyError}</p>
+                  <button
+                    type="button"
+                    onClick={loadHistory}
+                    className="min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium"
+                  >
+                    {tr('Coba lagi', 'Retry')}
+                  </button>
+                </div>
+              ) : history.length === 0 ? (
+                <p className={`text-sm text-center py-8 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                  {tr('Belum ada riwayat analisis. Klik "Analisis PEP 8" untuk menyimpan hasil pertama Anda.', 'No analysis history yet. Click "Analyze PEP 8" to save your first result.')}
+                </p>
+              ) : (
+                history.map((entry) => {
+                  const isExpanded = selectedHistoryId === entry.id
+                  const score = Number(entry.clean_code_score ?? 0)
+                  return (
+                    <div
+                      key={entry.id}
+                      className={`rounded-xl border overflow-hidden ${
+                        isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() => setSelectedHistoryId(isExpanded ? null : entry.id)}
+                        className="w-full min-h-[44px] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-left"
+                      >
+                        <div>
+                          <span className={`inline-block px-2 py-0.5 rounded border font-mono text-xs font-semibold tabular-nums ${scoreToneClass(score)}`}>
+                            {score.toFixed(2)} / 10
+                          </span>
+                          <span className={`ml-3 text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                            {formatHistoryDate(entry.submitted_at)}
+                          </span>
+                        </div>
+                        <span className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                          {isExpanded ? tr('Sembunyikan', 'Hide') : tr('Lihat kode', 'View code')}
+                        </span>
+                      </button>
+
+                      {isExpanded && (
+                        <div className={`px-4 pb-4 space-y-3 border-t ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
+                          <pre className="mt-3 bg-slate-950 text-slate-100 font-mono text-xs p-3 rounded-lg overflow-x-auto max-h-48">
+                            {entry.code}
+                          </pre>
+                          <div className="flex flex-wrap gap-2">
                             <button
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                loadFromHistory(entry)
-                              }}
-                              className="flex-1 bg-gradient-to-r from-purple-500 to-purple-500 hover:from-purple-600 hover:to-purple-600 text-white py-2 px-4 rounded-lg text-sm font-semibold transition-all"
+                              type="button"
+                              onClick={() => setPendingAction({ kind: 'loadHistory', entry })}
+                              className="min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-medium"
                             >
-                              📝 {tr('Muat ke Editor', 'Load to Editor')}
+                              {tr('Muat ke editor', 'Load into editor')}
                             </button>
                             <button
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                navigator.clipboard.writeText(entry.code)
-                                showAlertMessage(tr('📋 Kode disalin ke clipboard!', '📋 Code copied to clipboard!'), 'success')
-                              }}
-                              className="bg-slate-700 hover:bg-slate-600 text-white py-2 px-4 rounded-lg text-sm transition-all"
+                              type="button"
+                              onClick={() => copyCodeToClipboard(entry.code)}
+                              className={`min-h-[44px] px-4 py-2 rounded-lg border text-xs font-medium ${
+                                isDark ? 'border-slate-600 text-slate-200 hover:bg-slate-800' : 'border-slate-300 text-slate-700 hover:bg-white'
+                              }`}
                             >
-                              📋 {tr('Salin', 'Copy')}
+                              {tr('Salin kode', 'Copy code')}
                             </button>
                           </div>
                         </div>
                       )}
                     </div>
-                  ))}
-                </div>
+                  )
+                })
               )}
             </div>
-
-            {/* Footer */}
-            <div className={`p-4 border-t ${theme === 'dark' ? 'border-slate-700 bg-slate-800/50' : 'border-purple-100 bg-purple-50'}`}>
-              <div className="flex justify-between items-center">
-                <p className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
-                  💡 {tr('Klik item untuk melihat detail dan memuat kode ke editor', 'Click an item to view details and load code to editor')}
-                </p>
-                <button
-                  onClick={() => {
-                    loadHistory()
-                    showAlertMessage(tr('🔄 Riwayat diperbarui!', '🔄 History refreshed!'), 'success')
-                  }}
-                  className={`px-4 py-2 rounded-lg text-sm transition-all flex items-center gap-2 ${theme === 'dark' ? 'bg-slate-700 hover:bg-slate-600 text-white' : 'bg-purple-100 hover:bg-purple-200 text-purple-700'}`}
-                >
-                  🔄 {tr('Refresh', 'Refresh')}
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       )}
 
-      {/* Confetti Effect */}
-      {showConfetti && (
-        <div className="fixed inset-0 pointer-events-none z-50">
-          {[...Array(50)].map((_, i) => (
-            <div
-              key={i}
-              className="absolute animate-bounce"
-              style={{
-                left: `${Math.random() * 100}%`,
-                top: `${Math.random() * 100}%`,
-                animationDelay: `${Math.random() * 2}s`,
-                animationDuration: `${1 + Math.random() * 2}s`,
-              }}
-            >
-              {['🎉', '⭐', '🎊', '✨', '🏆'][Math.floor(Math.random() * 5)]}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Animated Background - only in dark mode */}
-      {theme === 'dark' && (
-        <div className="fixed inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
-          <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: '1s' }}></div>
-        </div>
-      )}
-
-      {/* Navbar */}
-      <nav className={`relative z-50 border-b transition-colors ${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-purple-100 shadow-sm'}`}>
-        <div className="max-w-full mx-auto px-6 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-                <button
-                  onClick={() => setShowNavMenu((prev) => !prev)}
-                  className={`p-2 rounded-xl shadow-lg transition-all duration-300 hover:scale-105 ${
-                    showNavMenu ? 'rotate-90' : 'rotate-0'
-                  } ${theme === 'dark' ? 'bg-emerald-900/85 hover:bg-emerald-800 text-emerald-200 border border-emerald-400/40' : 'bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-500'}`}
-                  aria-label={tr('Buka menu navigasi', 'Toggle navigation menu')}
-                >
-                  {showNavMenu ? (
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  ) : (
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 6h16M4 12h16M4 18h16" />
-                    </svg>
-                  )}
-                </button>
-
-                <div className="flex items-center gap-4 ml-2">
-                  <div className="bg-purple-600 text-white p-3 rounded-xl shadow-lg">
-                    <svg
-                      className="w-6 h-6"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
-                      />
-                    </svg>
-                  </div>
-                  <div>
-                    <h1 className={`text-xl font-bold ${theme === 'dark' ? 'text-white' : 'text-purple-700'}`}>
-                      Python Compiler
-                    </h1>
-                    <p className={`text-xs ${theme === 'dark' ? 'text-purple-300' : 'text-purple-500'}`}>
-                      Clean Code Analyzer • PEP 8 • Pylint
-                    </p>
-                  </div>
-                </div>
-
-                <div className="w-fit">
-                  <ThemeToggle />
-                </div>
-              </div>
-
-            <div className="ml-auto">
-              <div className="bg-gradient-to-r from-green-500 to-purple-500 px-4 py-2 rounded-xl shadow-lg shadow-purple-500/30">
-                <div className="flex items-center gap-3">
-                  <span className="text-xl">📊</span>
-                  <div>
-                    <p className="text-xs text-green-100">{tr('Skor Clean Code', 'Clean Code Score')}</p>
-                    <p className="text-lg font-bold text-white">{cleanCodeScore.toFixed(2)}/10</p>
-                  </div>
-                  {lastAnalysisTime && (
-                    <div className="border-l border-white/30 pl-3 ml-1">
-                      <p className="text-xs text-green-100">{tr('Terakhir', 'Last')}</p>
-                      <p className="text-xs font-medium text-white">
-                        {new Date(lastAnalysisTime).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', {
-                          day: '2-digit',
-                          month: 'short',
-                        })}{' '}
-                        {new Date(lastAnalysisTime).toLocaleTimeString(language === 'en' ? 'en-US' : 'id-ID', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* Main Content */}
-      <div className="relative max-w-full px-4 sm:px-6 lg:px-8 py-6">
-        {/* Alert Messages */}
-        {alert && (
+      {/* Confirm Clear / Load History Modal */}
+      {pendingAction && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center px-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="compiler-confirm-title"
+        >
+          <div className="absolute inset-0 bg-slate-950/60" onClick={() => setPendingAction(null)} />
           <div
-            className={`fixed top-20 right-6 z-50 px-6 py-4 rounded-xl shadow-2xl transform transition-all duration-500 ${
-              alert.type === 'success'
-                ? 'bg-gradient-to-r from-green-500 to-green-600 text-white'
-                : alert.type === 'error'
-                ? 'bg-gradient-to-r from-red-500 to-purple-600 text-white'
-                : 'bg-gradient-to-r from-yellow-500 to-orange-600 text-white'
+            className={`relative w-full max-w-sm rounded-2xl border p-6 shadow-xl ${
+              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
             }`}
           >
-            <div className="flex items-center gap-3">
-              <p className="font-medium">{alert.message}</p>
-              <button onClick={() => setAlert(null)} className="hover:opacity-70">
-                ✕
-              </button>
-            </div>
-          </div>
-        )}
-
-        {showNavMenu && (
-          <button
-            onClick={() => setShowNavMenu(false)}
-            className="fixed inset-0 z-30 bg-black/30 lg:hidden"
-            aria-label={tr('Tutup menu navigasi', 'Close navigation menu')}
-          />
-        )}
-
-        <aside
-          className={`fixed left-0 top-0 z-40 h-screen w-72 max-w-[88vw] pt-24 px-4 pb-4 border-r shadow-xl transition-all duration-300 transform ${
-            showNavMenu ? 'translate-x-0 opacity-100' : '-translate-x-[120%] opacity-0 pointer-events-none'
-          } ${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-purple-100'}`}
-        >
-          <div className={`h-full rounded-2xl border p-3 overflow-y-auto ${theme === 'dark' ? 'bg-slate-800/90 border-slate-700' : 'bg-white border-purple-100'}`}>
-            <div className="space-y-2">
-            <p className={`text-xs font-semibold uppercase tracking-wide px-2 ${theme === 'dark' ? 'text-purple-300' : 'text-purple-600'}`}>
-              {tr('Menu Navigasi', 'Navigation Menu')}
+            <h2 id="compiler-confirm-title" className="text-lg font-semibold">
+              {pendingAction.kind === 'clear'
+                ? tr('Bersihkan editor kode?', 'Clear code editor?')
+                : tr('Muat kode dari riwayat?', 'Load code from history?')}
+            </h2>
+            <p className={`mt-2 text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+              {pendingAction.kind === 'clear'
+                ? tr('Seluruh kode dan hasil keluaran saat ini akan dihapus.', 'All current code and output will be cleared.')
+                : tr('Kode yang sedang ditulis di editor akan diganti dengan kode dari riwayat ini.', 'Your current code in the editor will be replaced with this history entry.')}
             </p>
-
-              <a
-                href="/siswa/materi"
-                className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 ${theme === 'dark' ? 'bg-purple-500/20 hover:bg-purple-500/40 text-purple-300 border border-purple-500/30' : 'bg-purple-100 hover:bg-purple-200 text-purple-700'}`}
-              >
-                📚 {tr('Materi', 'Materials')}
-              </a>
-
-              <a
-                href="/siswa/ujian"
-                className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 ${theme === 'dark' ? 'bg-blue-500/20 hover:bg-blue-500/40 text-blue-300 border border-blue-500/30' : 'bg-blue-100 hover:bg-blue-200 text-blue-700'}`}
-              >
-                📝 {tr('Ujian', 'Exams')}
-              </a>
-
-              <a
-                href="/siswa/leaderboard"
-                className={`px-4 py-2 rounded-xl transition-all duration-300 flex items-center gap-2 ${theme === 'dark' ? 'bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30' : 'bg-amber-100 hover:bg-amber-200 text-amber-700'}`}
-              >
-                🏆 {tr('Peringkat', 'Leaderboard')}
-              </a>
-
+            <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button
-                onClick={() => setShowHistoryModal(true)}
-                className={`w-full px-4 py-2 rounded-xl transition-all duration-300 flex items-center justify-between gap-2 ${theme === 'dark' ? 'bg-purple-500/20 hover:bg-purple-500/40 text-purple-300 border border-purple-500/30' : 'bg-purple-100 hover:bg-purple-200 text-purple-700'}`}
+                type="button"
+                onClick={() => setPendingAction(null)}
+                className={`min-h-[44px] px-4 py-2 rounded-lg border text-sm font-medium ${
+                  isDark ? 'border-slate-600 text-slate-200 hover:bg-slate-700' : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+                }`}
               >
-                <span>📜 {tr('Riwayat', 'History')}</span>
-                {history.length > 0 && (
-                  <span className="bg-purple-600 text-white text-xs px-2 py-0.5 rounded-full">
-                    {history.length}
-                  </span>
-                )}
+                {tr('Batal', 'Cancel')}
               </button>
-
-              <a
-                href="/siswa/profile"
-                className={`flex items-center justify-between gap-3 px-4 py-2 rounded-xl transition-all cursor-pointer ${theme === 'dark' ? 'bg-slate-700 hover:bg-slate-600' : 'bg-purple-50 hover:bg-purple-100'}`}
-              >
-                <div>
-                  <p className={`text-sm font-semibold ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{userName}</p>
-                  <p className={`text-xs ${theme === 'dark' ? 'text-purple-300' : 'text-purple-600'}`}>{tr('Siswa', 'Student')}</p>
-                </div>
-                <div className="w-10 h-10 bg-purple-600 rounded-full flex items-center justify-center text-white font-bold shadow-lg">
-                  {userName.charAt(0).toUpperCase()}
-                </div>
-              </a>
-
               <button
-                onClick={confirmLogout}
-                className="w-full bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-xl transition-all duration-300 text-left"
+                type="button"
+                onClick={executePendingAction}
+                className={`min-h-[44px] px-4 py-2 rounded-lg text-white text-sm font-medium ${
+                  pendingAction.kind === 'clear' ? 'bg-red-700 hover:bg-red-800' : 'bg-emerald-700 hover:bg-emerald-800'
+                }`}
               >
-                🚪 {tr('Keluar', 'Logout')}
+                {pendingAction.kind === 'clear' ? tr('Bersihkan', 'Clear') : tr('Muat kode', 'Load code')}
               </button>
-            </div>
-          </div>
-        </aside>
-
-        <div className={`grid grid-cols-1 lg:grid-cols-3 gap-6 transition-all duration-300 ${showNavMenu ? 'lg:ml-72' : 'lg:ml-0'}`}>
-              {/* Code Editor (Left - 2 columns) */}
-              <div className="lg:col-span-2 space-y-6">
-            {/* Editor Card */}
-            <div className={`rounded-2xl border overflow-hidden shadow-lg ${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-purple-100'}`}>
-              <div className={`flex justify-between items-center px-6 py-4 border-b ${theme === 'dark' ? 'bg-slate-700/50 border-slate-600' : 'bg-purple-50 border-purple-100'}`}>
-                <div className="flex items-center gap-3">
-                  <div className="flex gap-2">
-                    <div className="w-3 h-3 rounded-full bg-red-500"></div>
-                    <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
-                    <div className="w-3 h-3 rounded-full bg-green-500"></div>
-                  </div>
-                  <h3 className={`text-lg font-bold ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>
-                    📝 {tr('Editor Kode', 'Code Editor')}
-                  </h3>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={handleExecute}
-                    disabled={loading}
-                    className="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-xl hover:shadow-lg transition-all duration-300 disabled:opacity-50 font-semibold"
-                  >
-                    {loading ? tr('⏳ Menjalankan...', '⏳ Running...') : tr('▶️ Jalankan', '▶️ Run')}
-                  </button>
-                  <button
-                    onClick={handleAnalyze}
-                    disabled={analysisLoading}
-                    className="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-xl hover:shadow-lg transition-all duration-300 disabled:opacity-50 font-semibold"
-                  >
-                    {analysisLoading ? tr('⏳ Menganalisis...', '⏳ Analyzing...') : tr('📊 Analisis', '📊 Analyze')}
-                  </button>
-                  <button
-                    onClick={handleClear}
-                    className={`px-4 py-2 rounded-xl transition-all duration-300 ${theme === 'dark' ? 'bg-slate-600 hover:bg-slate-500 text-white' : 'bg-gray-100 hover:bg-gray-200 text-slate-700'}`}
-                  >
-                    🗑️
-                  </button>
-                </div>
-              </div>
-
-              <div className={`relative ${theme === 'dark' ? 'bg-slate-900' : 'bg-slate-800'}`}>
-                <div
-                  ref={gutterRef}
-                  className="absolute left-0 top-0 bottom-0 w-12 bg-slate-700/50 text-slate-500 text-sm leading-6 border-r border-slate-600 overflow-hidden select-none text-right px-2 py-4"
-                >
-                  <pre
-                    className="m-0"
-                    style={{
-                      fontFamily: 'JetBrains Mono, Consolas, Monaco, monospace',
-                    }}
-                  >
-                    {lineNumbers.join('\n')}
-                  </pre>
-                </div>
-                <textarea
-                  ref={textareaRef}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  onScroll={syncGutterScroll}
-                  placeholder={tr('# ✨ Tulis kode Python di sini...', '# ✨ Write Python code here...')}
-                  className="w-full h-[400px] pl-16 pr-4 py-4 font-mono text-sm focus:outline-none bg-transparent text-green-400 leading-6 resize-none"
-                  spellCheck={false}
-                  style={{
-                    fontFamily: 'JetBrains Mono, Consolas, Monaco, monospace',
-                    caretColor: '#22c55e',
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Output/Analysis Tabs */}
-            <div className={`rounded-2xl border overflow-hidden shadow-lg ${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-purple-100'}`}>
-              <div className={`flex border-b ${theme === 'dark' ? 'border-slate-700' : 'border-purple-100'}`}>
-                <button
-                  onClick={() => setActiveTab('output')}
-                  className={`flex-1 px-6 py-3 font-semibold transition-all duration-300 ${
-                    activeTab === 'output'
-                      ? 'bg-green-500/20 text-green-500 border-b-2 border-green-500'
-                      : theme === 'dark' ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-slate-700'
-                  }`}
-                >
-                  💻 {tr('Hasil Kodingan', 'Output Console')}
-                </button>
-                <button
-                  onClick={() => setActiveTab('analysis')}
-                  className={`flex-1 px-6 py-3 font-semibold transition-all duration-300 ${
-                    activeTab === 'analysis'
-                      ? 'bg-purple-500/20 text-purple-500 border-b-2 border-purple-500'
-                      : theme === 'dark' ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-slate-700'
-                  }`}
-                >
-                  📊 {tr('Hasil Analisis', 'Analysis Result')}
-                </button>
-              </div>
-
-              <div className="p-4 min-h-[200px]">
-                {activeTab === 'output' ? (
-                  <div className="bg-black rounded-xl p-4 font-mono text-sm min-h-[180px] max-h-[300px] overflow-auto border border-slate-700">
-                    {loading ? (
-                      <div className="flex items-center gap-3 text-yellow-400">
-                        <div className="animate-spin">⚙️</div>
-                        <span>{tr('Menjalankan kode...', 'Running code...')}</span>
-                      </div>
-                    ) : output ? (
-                      <pre className="whitespace-pre-wrap text-green-400">{output}</pre>
-                    ) : (
-                      <div className="text-slate-400 flex items-center gap-2">
-                        <span>🚀</span> {tr('Klik "Run" untuk menjalankan kode', 'Click "Run" to execute code')}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div>
-                    {analysisLoading ? (
-                      <div className="flex flex-col items-center justify-center py-12">
-                        <div className="text-6xl animate-bounce">🔍</div>
-                        <p className={`mt-4 ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{tr('Menganalisis kode...', 'Analyzing code...')}</p>
-                      </div>
-                    ) : showAnalysis && analysis ? (
-                      <div className="space-y-4">
-                        {/* Score Display */}
-                        <div className={`bg-gradient-to-r ${getScoreColor(analysis.final_score)} p-6 rounded-xl text-white`}>
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <p className="text-sm opacity-80">{tr('Skor Clean Code', 'Clean Code Score')}</p>
-                              <p className="text-4xl font-bold">{analysis.final_score.toFixed(2)}/10</p>
-                              <p className="text-lg mt-1">{getScoreMessage(analysis.final_score)}</p>
-                            </div>
-                            <div className="text-6xl">{getScoreEmoji(analysis.final_score)}</div>
-                          </div>
-                        </div>
-
-                        {/* Breakdown */}
-                        <div className="grid grid-cols-3 gap-4">
-                          <div className={`rounded-xl p-4 border ${theme === 'dark' ? 'bg-purple-500/20 border-purple-500/30' : 'bg-purple-100 border-purple-200'}`}>
-                            <p className={`text-sm ${theme === 'dark' ? 'text-purple-400' : 'text-purple-700'}`}>{tr('Penamaan', 'Meaningful Names')}</p>
-                            <p className={`text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{Math.round(analysis.breakdown.meaningful_names.score)}%</p>
-                          </div>
-                          <div className={`rounded-xl p-4 border ${theme === 'dark' ? 'bg-green-500/20 border-green-500/30' : 'bg-green-100 border-green-200'}`}>
-                            <p className={`text-sm ${theme === 'dark' ? 'text-green-400' : 'text-green-700'}`}>{tr('Tidak Duplikasi', 'No Duplication')}</p>
-                            <p className={`text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{Math.round(analysis.breakdown.code_duplication.score)}%</p>
-                          </div>
-                          <div className={`rounded-xl p-4 border ${theme === 'dark' ? 'bg-purple-500/20 border-purple-500/30' : 'bg-purple-100 border-purple-200'}`}>
-                            <p className={`text-sm ${theme === 'dark' ? 'text-purple-400' : 'text-purple-700'}`}>{tr('Kualitas Kode', 'Code Quality')}</p>
-                            <p className={`text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{Math.round(analysis.breakdown.code_quality.score)}%</p>
-                          </div>
-                        </div>
-
-                        {/* Suggestions - Area lebih besar dan scrollable */}
-                        {analysis.suggestions.length > 0 && (
-                          <div className={`rounded-xl p-4 ${theme === 'dark' ? 'bg-slate-800/50' : 'bg-yellow-50 border border-yellow-200'}`}>
-                            <h4 className={`font-semibold mb-3 flex items-center gap-2 ${theme === 'dark' ? 'text-yellow-400' : 'text-yellow-700'}`}>
-                              💡 {tr('Saran Perbaikan', 'Suggestions')}:
-                              <span className={`text-xs font-normal ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>{tr('(scroll untuk melihat semua)', '(scroll to view all)')}</span>
-                            </h4>
-                            <div className="max-h-64 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-slate-600 scrollbar-track-slate-800">
-                              <ul className={`space-y-2 text-sm ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
-                                {analysis.suggestions.map((s, i) => {
-                                  // Deteksi jenis baris untuk styling berbeda
-                                  const isHeader = /^(📊|📋|📝|💬|📚|💡|🎉|✅|1️⃣|2️⃣|3️⃣)/.test(s)
-                                  const isSeparator = s.startsWith('━') || s.startsWith('─') || s === ''
-                                  const isSubItem = s.startsWith('   ')
-                                  const isEmoji = s.match(/^[🔴1️⃣2️⃣3️⃣🔗📝📦💬📚💡✅🎉📊📋🔴🟡🟠🟢]/)
-                                  
-                                  if (isSeparator && s === '') {
-                                    return <li key={i} className="h-2"></li>
-                                  }
-                                  if (isSeparator) {
-                                    return <li key={i} className={`border-t my-2 ${theme === 'dark' ? 'border-slate-600' : 'border-yellow-300'}`}></li>
-                                  }
-                                  
-                                  return (
-                                    <li key={i} className={`
-                                      ${isHeader ? (theme === 'dark' ? 'text-yellow-400' : 'text-yellow-700') + ' font-semibold mt-3 text-base' : ''}
-                                      ${isSubItem ? 'pl-4 ' + (theme === 'dark' ? 'text-slate-400' : 'text-slate-500') : ''}
-                                      ${isEmoji && !isHeader ? (theme === 'dark' ? 'text-white' : 'text-slate-800') : ''}
-                                      flex items-start gap-2
-                                    `}>
-                                      {!isHeader && !isSubItem && !isSeparator && (
-                                        <span className="text-yellow-500 flex-shrink-0">→</span>
-                                      )}
-                                      <span className="whitespace-pre-wrap break-words">{isSubItem ? s.trim() : s}</span>
-                                    </li>
-                                  )
-                                })}
-                              </ul>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="flex flex-col items-center justify-center py-12 text-slate-400">
-                        <span className="text-6xl mb-4">📊</span>
-                        <p>{tr('Klik "Analyze" untuk mendapatkan skor clean code', 'Click "Analyze" to get your clean code score')}</p>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-              {executionTime && activeTab === 'output' && (
-                <div className="px-4 pb-4">
-                  <span className="text-sm text-green-400 bg-green-500/20 px-3 py-1 rounded-full">
-                    {executionTime}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-
-              {/* Right Sidebar */}
-              <div className="space-y-6">
-            {/* Progress Chart Mini */}
-            {history.length > 0 && (
-              <div className={`rounded-2xl border p-6 shadow-lg ${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-purple-100'}`}>
-                <div className="flex justify-between items-center mb-4">
-                  <h3 className={`text-lg font-bold flex items-center gap-2 ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>
-                    📈 {tr('Progress Terbaru', 'Latest Progress')}
-                  </h3>
-                  <button
-                    onClick={() => setShowHistoryModal(true)}
-                    className="text-xs text-purple-600 hover:text-purple-700 transition-colors"
-                  >
-                    {tr('Lihat Semua', 'View All')} →
-                  </button>
-                </div>
-                
-                {/* Mini Chart */}
-                <div className="flex items-end gap-1 h-20 mb-3">
-                  {history.slice(0, 10).reverse().map((entry, idx) => {
-                    const score = entry.clean_code_score || 0
-                    const height = Math.max(10, (score / 10) * 100)
-                    return (
-                      <div
-                        key={entry.id}
-                        className="flex-1 rounded-t transition-all duration-300 hover:opacity-80"
-                        style={{ 
-                          height: `${height}%`,
-                          background: score >= 8 
-                            ? 'linear-gradient(to top, #22c55e, #10b981)' 
-                            : score >= 6 
-                            ? 'linear-gradient(to top, #3b82f6, #06b6d4)'
-                            : score >= 4
-                            ? 'linear-gradient(to top, #eab308, #f97316)'
-                            : 'linear-gradient(to top, #ef4444, #ec4899)'
-                        }}
-                        title={`${score.toFixed(2)}/10 - ${formatHistoryDate(entry.submitted_at)}`}
-                      />
-                    )
-                  })}
-                </div>
-                
-                {/* Stats */}
-                <div className="grid grid-cols-2 gap-2 text-center">
-                  <div className={`rounded-lg p-2 ${theme === 'dark' ? 'bg-slate-700' : 'bg-purple-50'}`}>
-                    <p className={`text-xs ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>{tr('Rata-rata', 'Average')}</p>
-                    <p className="text-lg font-bold text-purple-600">{getHistoryStats().avg.toFixed(1)}</p>
-                  </div>
-                  <div className={`rounded-lg p-2 ${theme === 'dark' ? 'bg-slate-700' : 'bg-green-50'}`}>
-                    <p className={`text-xs ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>{tr('Tertinggi', 'Highest')}</p>
-                    <p className="text-lg font-bold text-green-600">{getHistoryStats().highest.toFixed(1)}</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Quick Stats */}
-            <div className={`rounded-2xl border p-6 shadow-lg ${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-purple-100'}`}>
-              <h3 className={`text-lg font-bold mb-4 flex items-center gap-2 ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>
-                🎯 {tr('Target Hari Ini', 'Today\'s Target')}
-              </h3>
-              <div className="space-y-4">
-                <div>
-                  <div className="flex justify-between text-sm mb-1">
-                    <span className={theme === 'dark' ? 'text-purple-300' : 'text-purple-600'}>{tr('Skor Minimum', 'Minimum Score')}</span>
-                    <span className={`font-bold ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>6.1/10</span>
-                  </div>
-                  <div className={`h-2 rounded-full overflow-hidden ${theme === 'dark' ? 'bg-slate-700' : 'bg-purple-100'}`}>
-                    <div className="h-full bg-purple-600 rounded-full" style={{ width: '61%' }}></div>
-                  </div>
-                </div>
-                <p className={`text-sm ${theme === 'dark' ? 'text-purple-300' : 'text-purple-600'}`}>
-                  💪 {tr('Raih skor 8.1+ untuk mendapatkan kategori Sangat Terampil!', 'Reach 8.1+ to achieve the Highly Skilled category!')}
-                </p>
-              </div>
-            </div>
-
-            {/* Tips Card */}
-            <div className={`rounded-2xl border p-6 shadow-lg ${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-purple-100'}`}>
-              <h3 className={`text-lg font-bold mb-4 flex items-center gap-2 ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>
-                📚 {tr('Tips Clean Code', 'Clean Code Tips')}
-              </h3>
-              <ul className="space-y-3 text-sm">
-                <li className={`flex items-start gap-3 transition-colors ${theme === 'dark' ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-800'}`}>
-                  <span className="text-green-500 text-lg">✓</span>
-                  <span>{tr('Gunakan nama variabel yang deskriptif', 'Use descriptive variable names')}</span>
-                </li>
-                <li className={`flex items-start gap-3 transition-colors ${theme === 'dark' ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-800'}`}>
-                  <span className="text-green-500 text-lg">✓</span>
-                  <span>{tr('Fungsi harus kecil dan fokus', 'Functions should be small and focused')}</span>
-                </li>
-                <li className={`flex items-start gap-3 transition-colors ${theme === 'dark' ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-800'}`}>
-                  <span className="text-green-500 text-lg">✓</span>
-                  <span>{tr('Ikuti PEP 8 style guide', 'Follow the PEP 8 style guide')}</span>
-                </li>
-                <li className={`flex items-start gap-3 transition-colors ${theme === 'dark' ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-800'}`}>
-                  <span className="text-green-500 text-lg">✓</span>
-                  <span>{tr('Tambahkan docstring pada fungsi', 'Add docstrings to functions')}</span>
-                </li>
-                <li className={`flex items-start gap-3 transition-colors ${theme === 'dark' ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-800'}`}>
-                  <span className="text-green-500 text-lg">✓</span>
-                  <span>{tr('Hindari duplikasi kode', 'Avoid code duplication')}</span>
-                </li>
-                <li className={`flex items-start gap-3 transition-colors ${theme === 'dark' ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-800'}`}>
-                  <span className="text-green-500 text-lg">✓</span>
-                  <span>{tr('Max 79 karakter per baris', 'Max 79 characters per line')}</span>
-                </li>
-              </ul>
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      )}
+    </StudentShell>
   )
 }

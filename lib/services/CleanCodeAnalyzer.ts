@@ -353,23 +353,47 @@ export class CleanCodeAnalyzer {
     return this.FIX_SUGGESTIONS_ID[code] || ''
   }
 
-  constructor() {
-    // Menggunakan Python API yang di-deploy di Render.com
-  }
+  private readonly MAX_CODE_LENGTH = 50_000
 
-  /**
-   * Analyze Python code dengan format khusus untuk siswa SMK
-   * Menggunakan Pylint + standar PEP 8
-   */
-  async analyze(code: string, language: LanguageCode = DEFAULT_LANGUAGE): Promise<CleanCodeAnalysisResult> {
+  async analyze(rawCode: string, language: LanguageCode = DEFAULT_LANGUAGE): Promise<CleanCodeAnalysisResult> {
     try {
-      // Run analisis via Pylint lokal
+      const code = rawCode.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+
+      if (code.length > this.MAX_CODE_LENGTH) {
+        const message = language === 'en'
+          ? 'Code exceeds the 50 KB limit.'
+          : 'Kode melebihi batas maksimal 50 KB.'
+        return {
+          final_score: 0,
+          grade: '0.00/10',
+          breakdown: {
+            meaningful_names: { score: 0, details: message, issues: [] },
+            code_duplication: { score: 0, details: '', issues: [] },
+            code_quality: { score: 0, details: message, issues: [] },
+          },
+          suggestions: [message],
+        }
+      }
+
+      if (this.countExecutableStatements(code) === 0) {
+        const message = language === 'en'
+          ? 'Write at least one executable Python statement before running analysis.'
+          : 'Tulis minimal satu baris kode Python yang dapat dijalankan sebelum menganalisis.'
+        return {
+          final_score: 0,
+          grade: '0.00/10',
+          breakdown: {
+            meaningful_names: { score: 0, details: message, issues: [] },
+            code_duplication: { score: 0, details: '', issues: [] },
+            code_quality: { score: 0, details: message, issues: [] },
+          },
+          suggestions: [message],
+        }
+      }
+
       const pylint = await this.runAnalysis(code, language)
-      
-      // Kategorikan pesan berdasarkan jenis
       const detailedAnalysis = this.createDetailedAnalysis(pylint, code, language)
 
-      // Build breakdown untuk compatibility dengan interface yang ada
       const meaningfulNames: IndicatorResult = {
         score: Math.max(0, this.MAX_SCORE - pylint.invalidNameCount * 20),
         details: language === 'en'
@@ -404,22 +428,20 @@ export class CleanCodeAnalyzer {
         code_quality: codeQuality,
       }
 
-      // Generate suggestions dengan format baru
-      const suggestions = this.generateEnhancedSuggestions(detailedAnalysis, code, language)
+      const suggestions = this.generateEnhancedSuggestions(detailedAnalysis, language)
 
       return {
         final_score: detailedAnalysis.score,
         grade: detailedAnalysis.grade,
         breakdown,
         suggestions,
-      // Properti tambahan untuk frontend
         detailed_analysis: detailedAnalysis,
-      } as CleanCodeAnalysisResult
-
-    } catch (error: any) {
+      }
+    } catch (error: unknown) {
+      console.error('CleanCodeAnalyzer error:', error)
       const fallbackMessage = language === 'en'
-        ? `❌ Analysis error: ${error.message}`
-        : `❌ Error saat analisis: ${error.message}`
+        ? 'Analysis could not be completed. Please try again.'
+        : 'Analisis gagal diproses. Silakan coba lagi.'
       return {
         final_score: 0,
         grade: '0.00/10',
@@ -433,9 +455,6 @@ export class CleanCodeAnalyzer {
     }
   }
 
-  /**
-   * Buat analisis detail dengan kategori ERROR, WARNING, REFACTOR, CONVENTION
-   */
   private createDetailedAnalysis(
     pylint: Awaited<ReturnType<typeof this.runAnalysis>>,
     code: string,
@@ -446,7 +465,6 @@ export class CleanCodeAnalyzer {
     const refactors: PylintMessage[] = []
     const conventions: PylintMessage[] = []
 
-    // Kategorikan pesan
     for (const msg of pylint.messages) {
       const explanation = this.getExplanation(msg.code, msg.message, language)
       const fixSuggestion = this.getFixSuggestion(msg.code, language)
@@ -478,34 +496,31 @@ export class CleanCodeAnalyzer {
       }
     }
 
-    // Tambahkan pengecekan PEP 8 tambahan
     this.addPEP8Checks(code, conventions, warnings, language)
 
-    // Hitung skor menggunakan rumus yang diminta:
-    // max(0, 0 if fatal else 10.0 - ((float(5 * error + warning + refactor + convention) / statement) * 10))
+    // Pylint formula: max(0, 0 if fatal else 10 - ((5*E + W + R + C) / statements) * 10)
     const statements = Math.max(1, pylint.statements)
     const totalErrors = errors.length
     const totalWarnings = warnings.length
     const totalRefactors = refactors.length
     const totalConventions = conventions.length
-    const score10 = pylint.fatal 
-      ? 0 
+    const score10 = pylint.fatal
+      ? 0
       : Math.max(0, 10.0 - ((5 * totalErrors + totalWarnings + totalRefactors + totalConventions) / statements) * 10)
     const scoreRounded = Math.round(score10 * 100) / 100
 
-    // Tentukan grade category
     const gradeCategory = this.getGradeCategory(scoreRounded, language)
-
-    // Generate kode perbaikan
-    const correctedCode = this.generateCorrectedCode(code, [...errors, ...warnings, ...refactors, ...conventions])
-
-    // Generate motivasi
+    const correctedCode = this.generateCorrectedCode(code)
     const motivation = this.generateMotivation(scoreRounded, language)
-
-    // Format report lengkap
     const formattedReport = this.formatFullReport(
-      errors, warnings, refactors, conventions,
-      scoreRounded, gradeCategory, correctedCode, motivation, language
+      errors,
+      warnings,
+      refactors,
+      conventions,
+      scoreRounded,
+      gradeCategory,
+      motivation,
+      language
     )
 
     return {
@@ -522,9 +537,6 @@ export class CleanCodeAnalyzer {
     }
   }
 
-  /**
-   * Tambahan pengecekan PEP 8 yang mungkin tidak tertangkap Pylint
-   */
   private addPEP8Checks(
     code: string,
     conventions: PylintMessage[],
@@ -534,15 +546,25 @@ export class CleanCodeAnalyzer {
     const lines = code.split('\n')
     const isEnglish = language === 'en'
 
+    const seen = new Set<string>(
+      [...conventions, ...warnings].map(item => `${item.code}:${item.line}`)
+    )
+
+    const pushIfNew = (target: PylintMessage[], item: PylintMessage) => {
+      const key = `${item.code}:${item.line}`
+      if (seen.has(key)) return
+      seen.add(key)
+      target.push(item)
+    }
+
     lines.forEach((line, idx) => {
       const lineNum = idx + 1
 
-      // Cek line length > 79
       if (line.length > 79) {
         const message = isEnglish
           ? `Line too long (${line.length}/79 characters)`
           : `Baris terlalu panjang (${line.length}/79 karakter)`
-        conventions.push({
+        pushIfNew(conventions, {
           code: 'C0301',
           line: lineNum,
           column: 80,
@@ -554,10 +576,9 @@ export class CleanCodeAnalyzer {
         })
       }
 
-      // Cek trailing whitespace
-      if (/\s+$/.test(line)) {
-        const message = isEnglish ? 'Trailing whitespace detected' : 'Trailing whitespace terdeteksi'
-        conventions.push({
+      if (line.trimEnd().length < line.length) {
+        const message = isEnglish ? 'Trailing whitespace detected' : 'Spasi kosong di akhir baris terdeteksi'
+        pushIfNew(conventions, {
           code: 'C0303',
           line: lineNum,
           column: line.length,
@@ -569,15 +590,14 @@ export class CleanCodeAnalyzer {
         })
       }
 
-      // Cek indentasi tidak kelipatan 4
       const indentMatch = line.match(/^(\s+)/)
-      if (indentMatch && indentMatch[1].includes(' ')) {
+      if (indentMatch && indentMatch[1].includes(' ') && line.trim().length > 0) {
         const spaces = indentMatch[1].replace(/\t/g, '    ').length
         if (spaces % 4 !== 0) {
           const message = isEnglish
             ? `Indentation is ${spaces} spaces (should be a multiple of 4)`
             : `Indentasi ${spaces} spasi (seharusnya kelipatan 4)`
-          conventions.push({
+          pushIfNew(warnings, {
             code: 'W0311',
             line: lineNum,
             column: 0,
@@ -590,12 +610,11 @@ export class CleanCodeAnalyzer {
         }
       }
 
-      // Cek tab dan spasi tercampur
       if (/^\t+ +/.test(line) || /^ +\t+/.test(line)) {
         const message = isEnglish
           ? 'Mixed tabs and spaces for indentation'
           : 'Campuran tab dan spasi untuk indentasi'
-        warnings.push({
+        pushIfNew(warnings, {
           code: 'W0312',
           line: lineNum,
           column: 0,
@@ -608,12 +627,11 @@ export class CleanCodeAnalyzer {
       }
     })
 
-    // Cek tidak ada newline di akhir file
     if (!code.endsWith('\n')) {
       const message = isEnglish
         ? 'File does not end with a newline'
         : 'File tidak diakhiri dengan baris kosong'
-      conventions.push({
+      pushIfNew(conventions, {
         code: 'C0304',
         line: lines.length,
         column: 0,
@@ -626,99 +644,84 @@ export class CleanCodeAnalyzer {
     }
   }
 
-  /**
-   * Tentukan kategori grade
-   */
   private getGradeCategory(score: number, language: LanguageCode): string {
     if (language === 'en') {
-      if (score >= 8.1) return 'Excellent ⭐'
-      if (score >= 6.1) return 'Skilled 👍'
-      if (score >= 4.1) return 'Fair 💪'
-      if (score >= 2.1) return 'Needs Practice ⚠️'
-      return 'Beginner ❌'
+      if (score >= 8.0) return 'Excellent'
+      if (score >= 6.0) return 'Skilled'
+      if (score >= 4.0) return 'Fair'
+      if (score >= 2.0) return 'Needs Practice'
+      return 'Beginner'
     }
-    if (score >= 8.1) return 'Sangat Terampil ⭐'
-    if (score >= 6.1) return 'Terampil 👍'
-    if (score >= 4.1) return 'Cukup Terampil 💪'
-    if (score >= 2.1) return 'Kurang Terampil ⚠️'
-    return 'Tidak Terampil ❌'
+    if (score >= 8.0) return 'Sangat Terampil'
+    if (score >= 6.0) return 'Terampil'
+    if (score >= 4.0) return 'Cukup Terampil'
+    if (score >= 2.0) return 'Kurang Terampil'
+    return 'Tidak Terampil'
   }
 
-  /**
-   * Generate motivasi untuk siswa
-   */
   private generateMotivation(score: number, language: LanguageCode): string {
     if (language === 'en') {
-      if (score >= 8.1) {
-        return '🎉 Excellent! Your code is clean and professional. Keep this standard!'
+      if (score >= 8.0) {
+        return 'Your code is clean and meets PEP 8 standards. Keep up this consistency.'
       }
-      if (score >= 6.1) {
-        return '👍 Great job! Your code is good with only minor improvements needed. Keep going!'
+      if (score >= 6.0) {
+        return 'Good structure overall with only minor formatting adjustments remaining.'
       }
-      if (score >= 4.1) {
-        return '💪 Fair effort! Improve variable naming and follow PEP 8 for better results.'
+      if (score >= 4.0) {
+        return 'Review variable naming and PEP 8 formatting rules to raise your score.'
       }
-      if (score >= 2.1) {
-        return '📚 Keep practicing! Learn PEP 8 and apply proper naming conventions.'
+      if (score >= 2.0) {
+        return 'Focus on PEP 8 rules and snake_case naming, then re-run analysis.'
       }
-      return '🚀 Start with the basics! Focus on 4-space indentation and clear names. You can do it!'
+      return 'Start with 4-space indentation and descriptive variable names, then test again.'
     }
-    if (score >= 8.1) {
-      return '🎉 Luar biasa! Kode kamu sudah sangat bersih dan profesional — Sangat Terampil! Pertahankan standar ini!'
+    if (score >= 8.0) {
+      return 'Kode Anda sudah bersih dan mengikuti standar PEP 8 (Sangat Terampil). Pertahankan kualitas ini.'
     }
-    if (score >= 6.1) {
-      return '👍 Kerja bagus! Kode kamu sudah baik dengan sedikit perbaikan minor. Terus tingkatkan!'
+    if (score >= 6.0) {
+      return 'Struktur kode sudah baik dengan beberapa perbaikan minor yang tersisa.'
     }
-    if (score >= 4.1) {
-      return '💪 Cukup Terampil! Perbaiki penamaan variabel dan ikuti standar PEP 8 untuk hasil lebih baik.'
+    if (score >= 4.0) {
+      return 'Perbaiki penamaan variabel dan format PEP 8 untuk meningkatkan skor.'
     }
-    if (score >= 2.1) {
-      return '📚 Kurang Terampil — jangan menyerah! Pelajari PEP 8 dan praktikkan naming convention yang benar.'
+    if (score >= 2.0) {
+      return 'Pelajari panduan PEP 8 dan terapkan konvensi penamaan snake_case, lalu analisis ulang.'
     }
-    return '🚀 Mulai dari dasar! Fokus pada indentasi 4 spasi dan penamaan yang jelas. Kamu pasti bisa!'
+    return 'Mulai dari indentasi 4 spasi dan nama variabel yang jelas, lalu jalankan ulang analisis.'
   }
 
-  /**
-   * Format pesan untuk siswa SMK
-   */
   private formatMessageForStudent(
     msg: { code: string; line: number; message: string; category: string },
     language: LanguageCode
   ): string {
-    const emoji = this.getCategoryEmoji(msg.category)
+    const tag = this.getCategoryTag(msg.category)
     const explanation = this.getExplanation(msg.code, msg.message, language)
     const fix = this.getFixSuggestion(msg.code, language)
     const lineLabel = language === 'en' ? 'Line' : 'Baris'
-    
-    let result = `${emoji} ${lineLabel} ${msg.line} | ${msg.code}: ${explanation}`
+
+    let result = `[${tag}] ${lineLabel} ${msg.line} (${msg.code}): ${explanation}`
     if (fix) {
-      result += ` → ${fix}`
+      result += ` | ${language === 'en' ? 'Fix' : 'Perbaikan'}: ${fix}`
     }
     return result
   }
 
-  /**
-   * Dapatkan emoji berdasarkan kategori
-   */
-  private getCategoryEmoji(category: string): string {
+  private getCategoryTag(category: string): string {
     switch (category) {
       case 'error':
       case 'fatal':
-        return '🔴'
+        return 'ERROR'
       case 'warning':
-        return '🟡'
+        return 'WARNING'
       case 'refactor':
-        return '🟠'
+        return 'REFACTOR'
       case 'convention':
-        return '🟢'
+        return 'PEP 8'
       default:
-        return '⚪'
+        return 'INFO'
     }
   }
 
-  /**
-   * Generate formatted issues untuk output
-   */
   private generateFormattedIssues(analysis: DetailedAnalysis, language: LanguageCode): string[] {
     const issues: string[] = []
     const isEnglish = language === 'en'
@@ -726,71 +729,50 @@ export class CleanCodeAnalyzer {
     const fixLabel = isEnglish ? 'Fix' : 'Perbaikan'
 
     if (analysis.errors.length > 0) {
-      issues.push(isEnglish ? '═══ 🔴 ERROR (Potential Bugs) ═══' : '═══ 🔴 KESALAHAN (Bug Potensial) ═══')
+      issues.push(isEnglish ? '[ERROR] Potential Bugs' : '[KESALAHAN] Bug Potensial')
       analysis.errors.forEach(e => {
         issues.push(`  ${lineLabel} ${e.line}: ${e.explanation}`)
-        if (e.fix_suggestion) issues.push(`    💡 ${fixLabel}: ${e.fix_suggestion}`)
+        if (e.fix_suggestion) issues.push(`  ${fixLabel}: ${e.fix_suggestion}`)
       })
     }
 
     if (analysis.warnings.length > 0) {
-      issues.push(isEnglish ? '═══ 🟡 WARNING (Potential Issues) ═══' : '═══ 🟡 PERINGATAN (Potensi Bug) ═══')
+      issues.push(isEnglish ? '[WARNING] Potential Issues' : '[PERINGATAN] Potensi Masalah')
       analysis.warnings.forEach(w => {
         issues.push(`  ${lineLabel} ${w.line}: ${w.explanation}`)
-        if (w.fix_suggestion) issues.push(`    💡 ${fixLabel}: ${w.fix_suggestion}`)
+        if (w.fix_suggestion) issues.push(`  ${fixLabel}: ${w.fix_suggestion}`)
       })
     }
 
     if (analysis.refactors.length > 0) {
-      issues.push(isEnglish ? '═══ 🟠 STRUCTURE (Needs Refactor) ═══' : '═══ 🟠 PERBAIKAN STRUKTUR (Perlu Perapian) ═══')
+      issues.push(isEnglish ? '[REFACTOR] Structure' : '[STRUKTUR] Perlu Perapian')
       analysis.refactors.forEach(r => {
         issues.push(`  ${lineLabel} ${r.line}: ${r.explanation}`)
-        if (r.fix_suggestion) issues.push(`    💡 ${fixLabel}: ${r.fix_suggestion}`)
+        if (r.fix_suggestion) issues.push(`  ${fixLabel}: ${r.fix_suggestion}`)
       })
     }
 
     if (analysis.conventions.length > 0) {
-      issues.push(isEnglish ? '═══ 🟢 PEP 8 (Formatting) ═══' : '═══ 🟢 ATURAN PEP 8 (Format Penulisan) ═══')
+      issues.push(isEnglish ? '[PEP 8] Formatting' : '[PEP 8] Format Penulisan')
       analysis.conventions.forEach(c => {
         issues.push(`  ${lineLabel} ${c.line}: ${c.explanation}`)
-        if (c.fix_suggestion) issues.push(`    💡 ${fixLabel}: ${c.fix_suggestion}`)
+        if (c.fix_suggestion) issues.push(`  ${fixLabel}: ${c.fix_suggestion}`)
       })
     }
 
     return issues
   }
 
-  /**
-   * Generate kode yang sudah diperbaiki
-   */
-  private generateCorrectedCode(originalCode: string, issues: PylintMessage[]): string {
-    let correctedLines = originalCode.split('\n')
-
-    // Perbaikan otomatis yang aman
-    correctedLines = correctedLines.map((line, idx) => {
-      let corrected = line
-
-      // Hapus trailing whitespace
-      corrected = corrected.replace(/\s+$/, '')
-
-      // Perbaiki indentasi (ganti tab dengan 4 spasi)
-      corrected = corrected.replace(/^\t+/, match => '    '.repeat(match.length))
-
-      return corrected
+  private generateCorrectedCode(originalCode: string): string {
+    const correctedLines = originalCode.split('\n').map(line => {
+      const trimmed = line.trimEnd()
+      return trimmed.replace(/^\t+/, match => '    '.repeat(match.length))
     })
 
-    // Tambahkan newline di akhir jika belum ada
     const result = correctedLines.join('\n')
-    if (!result.endsWith('\n')) {
-      return result + '\n'
-    }
-
-    return result
+    return result.endsWith('\n') ? result : `${result}\n`
   }
 
-  /**
-   * Format laporan lengkap
-   */
   private formatFullReport(
     errors: PylintMessage[],
     warnings: PylintMessage[],
@@ -798,240 +780,101 @@ export class CleanCodeAnalyzer {
     conventions: PylintMessage[],
     score: number,
     gradeCategory: string,
-    correctedCode: string,
     motivation: string,
     language: LanguageCode
   ): string {
     const totalIssues = errors.length + warnings.length + refactors.length + conventions.length
     const isEnglish = language === 'en'
     const lineLabel = isEnglish ? 'Line' : 'Baris'
-    const scoreLabel = isEnglish ? 'SCORE' : 'SKOR'
-    const totalLabel = isEnglish ? 'Total Findings' : 'Total Temuan'
-    const summaryTitle = isEnglish ? 'SUMMARY' : 'RINGKASAN TEMUAN'
-    const nextSubmitTitle = isEnglish ? 'TIPS FOR NEXT SUBMISSION' : 'SARAN UNTUK SUBMIT BERIKUTNYA'
 
-    let report = `
-╔══════════════════════════════════════════════════════════════╗
-║           📊 ${isEnglish ? 'CLEAN CODE ANALYSIS REPORT' : 'LAPORAN ANALISIS CLEAN CODE PYTHON'}              ║
-║                    ${isEnglish ? 'C3-Py Online Compiler' : 'C3-Py Compiler Online'}                      ║
-╚══════════════════════════════════════════════════════════════╝
+    const lines: string[] = [
+      isEnglish ? 'CLEAN CODE ANALYSIS REPORT (CLING)' : 'LAPORAN ANALISIS CLEAN CODE PYTHON (CLING)',
+      `${isEnglish ? 'Score' : 'Skor'}: ${score.toFixed(2)}/10 (${gradeCategory})`,
+      `${isEnglish ? 'Total findings' : 'Total temuan'}: ${totalIssues}`,
+      `${isEnglish ? 'Breakdown' : 'Ringkasan'}: ${errors.length} Error, ${warnings.length} Warning, ${refactors.length} Refactor, ${conventions.length} PEP 8`,
+    ]
 
-📈 ${scoreLabel}: ${score.toFixed(2)}/10 (${gradeCategory})
-📋 ${totalLabel}: ${totalIssues} ${isEnglish ? 'issues' : 'masalah'}
-
-┌──────────────────────────────────────────────────────────────┐
-│ ${summaryTitle.padEnd(60)} │
-├──────────────────────────────────────────────────────────────┤
-│ 🔴 ${isEnglish ? 'Errors (potential bugs)' : 'Kesalahan (bug potensial)'}    : ${errors.length.toString().padStart(3)} ${isEnglish ? 'issues' : 'masalah'}              │
-│ 🟡 ${isEnglish ? 'Warnings (potential issues)' : 'Peringatan (potensi bug)'}     : ${warnings.length.toString().padStart(3)} ${isEnglish ? 'issues' : 'masalah'}              │
-│ 🟠 ${isEnglish ? 'Refactor (structure)' : 'Perbaikan struktur'}           : ${refactors.length.toString().padStart(3)} ${isEnglish ? 'issues' : 'masalah'}              │
-│ 🟢 ${isEnglish ? 'PEP 8 (formatting)' : 'Aturan PEP 8'}                 : ${conventions.length.toString().padStart(3)} ${isEnglish ? 'issues' : 'masalah'}              │
-└──────────────────────────────────────────────────────────────┘
-`
-
-    if (errors.length > 0) {
-      report += isEnglish
-        ? '\n🔴 ERROR - Potential bugs:\n'
-        : '\n🔴 KESALAHAN - Bug yang berpotensi gagal:\n'
-      errors.slice(0, 5).forEach(e => {
-        report += `   ${lineLabel} ${e.line}: ${e.explanation}\n`
-        if (e.fix_suggestion) report += `   └─ 💡 ${e.fix_suggestion}\n`
+    const appendGroup = (heading: string, items: PylintMessage[]) => {
+      if (items.length === 0) return
+      lines.push('', heading)
+      items.slice(0, 5).forEach(item => {
+        lines.push(`  - ${lineLabel} ${item.line} (${item.code}): ${item.explanation}`)
+        if (item.fix_suggestion) {
+          lines.push(`    ${isEnglish ? 'Fix' : 'Perbaikan'}: ${item.fix_suggestion}`)
+        }
       })
     }
 
-    if (warnings.length > 0) {
-      report += isEnglish
-        ? '\n🟡 WARNING - Potential issues & unused variables:\n'
-        : '\n🟡 PERINGATAN - Potensi bug & variabel tidak terpakai:\n'
-      warnings.slice(0, 5).forEach(w => {
-        report += `   ${lineLabel} ${w.line}: ${w.explanation}\n`
-        if (w.fix_suggestion) report += `   └─ 💡 ${w.fix_suggestion}\n`
-      })
-    }
+    appendGroup(isEnglish ? 'Errors:' : 'Kesalahan:', errors)
+    appendGroup(isEnglish ? 'Warnings:' : 'Peringatan:', warnings)
+    appendGroup(isEnglish ? 'Refactor:' : 'Perbaikan Struktur:', refactors)
+    appendGroup(isEnglish ? 'PEP 8:' : 'Aturan PEP 8:', conventions)
 
-    if (refactors.length > 0) {
-      report += isEnglish
-        ? '\n🟠 REFACTOR - High complexity:\n'
-        : '\n🟠 PERBAIKAN STRUKTUR - Kompleksitas tinggi:\n'
-      refactors.slice(0, 5).forEach(r => {
-        report += `   ${lineLabel} ${r.line}: ${r.explanation}\n`
-        if (r.fix_suggestion) report += `   └─ 💡 ${r.fix_suggestion}\n`
-      })
-    }
-
-    if (conventions.length > 0) {
-      report += isEnglish
-        ? '\n🟢 PEP 8 - Formatting issues:\n'
-        : '\n🟢 ATURAN PEP 8 - Pelanggaran format:\n'
-      conventions.slice(0, 5).forEach(c => {
-        report += `   ${lineLabel} ${c.line}: ${c.explanation}\n`
-        if (c.fix_suggestion) report += `   └─ 💡 ${c.fix_suggestion}\n`
-      })
-    }
-
-    report += `
-┌──────────────────────────────────────────────────────────────┐
-│ 💡 ${nextSubmitTitle.padEnd(60)} │
-├──────────────────────────────────────────────────────────────┤
-│ ${motivation.padEnd(60)} │
-└──────────────────────────────────────────────────────────────┘
-`
-
-    return report
+    lines.push('', `${isEnglish ? 'Next step' : 'Catatan'}: ${motivation}`)
+    return lines.join('\n')
   }
 
-  /**
-   * Generate saran yang lebih baik dengan penjelasan Bahasa Indonesia yang jelas
-   */
   private generateEnhancedSuggestions(
     analysis: DetailedAnalysis,
-    code: string,
     language: LanguageCode
   ): string[] {
     const suggestions: string[] = []
     const isEnglish = language === 'en'
 
-    // Header dengan skor dan kategori
-    const gradeEmoji = analysis.score >= 8.1 ? '⭐' : analysis.score >= 6.1 ? '👍' : analysis.score >= 4.1 ? '💪' : analysis.score >= 2.1 ? '📚' : '❌'
-    suggestions.push(isEnglish
-      ? `📊 Code Quality Score: ${analysis.score.toFixed(2)}/10 (${analysis.grade_category}) ${gradeEmoji}`
-      : `📊 Skor Kualitas Kode: ${analysis.score.toFixed(2)}/10 (${analysis.grade_category}) ${gradeEmoji}`
+    suggestions.push(
+      isEnglish
+        ? `Code Quality Score: ${analysis.score.toFixed(2)}/10 (${analysis.grade_category})`
+        : `Skor Kualitas Kode: ${analysis.score.toFixed(2)}/10 (${analysis.grade_category})`
+    )
+    suggestions.push(
+      isEnglish
+        ? `Summary: ${analysis.errors.length} Errors | ${analysis.warnings.length} Warnings | ${analysis.refactors.length} Refactors | ${analysis.conventions.length} PEP 8`
+        : `Ringkasan temuan: ${analysis.errors.length} Kesalahan | ${analysis.warnings.length} Peringatan | ${analysis.refactors.length} Struktur | ${analysis.conventions.length} PEP 8`
     )
     suggestions.push('')
 
-    // Statistik temuan dengan format jelas
-    suggestions.push(isEnglish
-      ? `📋 Summary: 🔴 ${analysis.errors.length} Errors | 🟡 ${analysis.warnings.length} Warnings | 🟠 ${analysis.refactors.length} Refactors | 🟢 ${analysis.conventions.length} PEP 8`
-      : `📋 Ringkasan temuan: 🔴 ${analysis.errors.length} Kesalahan | 🟡 ${analysis.warnings.length} Peringatan | 🟠 ${analysis.refactors.length} Perbaikan Struktur | 🟢 ${analysis.conventions.length} Aturan PEP 8`
-    )
-    suggestions.push('')
-
-    // Gabungkan semua issues dan sort by priority
     const allIssues = [
       ...analysis.errors.map(e => ({ ...e, priority: 4, categoryLabel: isEnglish ? 'Error' : 'Kesalahan' })),
       ...analysis.warnings.map(w => ({ ...w, priority: 3, categoryLabel: isEnglish ? 'Warning' : 'Peringatan' })),
-      ...analysis.refactors.map(r => ({ ...r, priority: 2, categoryLabel: isEnglish ? 'Refactor' : 'Perbaikan Struktur' })),
-      ...analysis.conventions.map(c => ({ ...c, priority: 1, categoryLabel: isEnglish ? 'PEP 8' : 'Aturan PEP 8' })),
+      ...analysis.refactors.map(r => ({ ...r, priority: 2, categoryLabel: isEnglish ? 'Refactor' : 'Struktur' })),
+      ...analysis.conventions.map(c => ({ ...c, priority: 1, categoryLabel: 'PEP 8' })),
     ].sort((a, b) => b.priority - a.priority)
 
     if (allIssues.length > 0) {
-      suggestions.push(isEnglish ? '📝 Fix list:' : '📝 Daftar perbaikan:')
-      suggestions.push('')
-      
-      // Tampilkan semua issues dengan format yang sederhana
-      allIssues.forEach((issue) => {
-        const emoji = this.getCategoryEmoji(issue.category)
+      suggestions.push(isEnglish ? 'Fix list:' : 'Daftar perbaikan:')
+      allIssues.forEach(issue => {
         const lineInfo = issue.line > 0
           ? `${isEnglish ? 'Line' : 'Baris'} ${issue.line}`
-          : (isEnglish ? 'General location' : 'Lokasi umum')
-        
-        suggestions.push(`${emoji} ${issue.categoryLabel} (${lineInfo})`)
-        suggestions.push(isEnglish
-          ? `   Issue: ${issue.explanation}`
-          : `   Masalah: ${issue.explanation}`
-        )
-        
+          : (isEnglish ? 'General' : 'Umum')
+
+        suggestions.push(`[${this.getCategoryTag(issue.category)}] ${issue.categoryLabel} (${lineInfo}, ${issue.code})`)
+        suggestions.push(isEnglish ? `  Issue: ${issue.explanation}` : `  Masalah: ${issue.explanation}`)
         if (issue.fix_suggestion) {
-          suggestions.push(isEnglish
-            ? `   Fix: ${issue.fix_suggestion}`
-            : `   Perbaiki: ${issue.fix_suggestion}`
-          )
+          suggestions.push(isEnglish ? `  Fix: ${issue.fix_suggestion}` : `  Perbaiki: ${issue.fix_suggestion}`)
         }
-        suggestions.push('')
       })
     } else {
-      suggestions.push(isEnglish
-        ? '✅ No issues found! Your code looks clean.'
-        : '✅ Tidak ada masalah ditemukan! Kode sudah sangat rapi.'
+      suggestions.push(
+        isEnglish
+          ? 'No issues found. Your code follows PEP 8 standards.'
+          : 'Tidak ada masalah ditemukan. Kode Anda mengikuti standar PEP 8.'
       )
-      suggestions.push('')
     }
 
-    // Separator
-    suggestions.push('━'.repeat(40))
     suggestions.push('')
-    
-    // Motivasi dengan format yang lebih menarik
-    suggestions.push(isEnglish ? '💬 Message for you:' : '💬 Pesan untuk kamu:')
-    suggestions.push(analysis.motivation)
-    suggestions.push('')
+    suggestions.push(isEnglish ? `Note: ${analysis.motivation}` : `Catatan: ${analysis.motivation}`)
 
-    // Tips tambahan berdasarkan skor
     if (analysis.score < 7) {
-      suggestions.push(isEnglish ? '📚 Tips to improve your score:' : '📚 Tips agar nilai naik:')
       suggestions.push('')
-      suggestions.push(isEnglish ? '1️⃣ Naming:' : '1️⃣ Penamaan:')
-      suggestions.push(isEnglish
-        ? '   • Use snake_case: total_score, student_count'
-        : '   • Gunakan snake_case: total_nilai, jumlah_siswa'
-      )
-      suggestions.push(isEnglish
-        ? '   • Avoid very short names: x → total, i → index'
-        : '   • Hindari nama terlalu singkat: x → jumlah, i → indeks'
-      )
-      suggestions.push('')
-      suggestions.push(isEnglish ? '2️⃣ Formatting:' : '2️⃣ Kerapian kode:')
-      suggestions.push(isEnglish
-        ? '   • Use 4 spaces for indentation'
-        : '   • Gunakan 4 spasi untuk indentasi'
-      )
-      suggestions.push(isEnglish
-        ? '   • Keep lines under 79 characters'
-        : '   • Maksimal 79 karakter per baris'
-      )
-      suggestions.push(isEnglish
-        ? '   • Remove trailing whitespace'
-        : '   • Hapus spasi kosong di akhir baris'
-      )
-      suggestions.push('')
-      suggestions.push(isEnglish ? '3️⃣ Documentation:' : '3️⃣ Dokumentasi:')
-      suggestions.push(isEnglish
-        ? '   • Add docstrings to important functions'
-        : '   • Tambahkan docstring (komentar penjelasan) pada fungsi penting'
-      )
-      suggestions.push(isEnglish
-        ? '   • Example: """Calculate total cost."""'
-        : '   • Contoh: """Menghitung total belanja."""'
-      )
-      suggestions.push('')
-      suggestions.push(isEnglish
-        ? '🔗 Read the PEP 8 guide: https://pep8.org/'
-        : '🔗 Baca panduan PEP 8: https://pep8.org/'
-      )
-    } else if (analysis.score < 9) {
-      suggestions.push(isEnglish ? '💡 Tips to make it even cleaner:' : '💡 Tips agar lebih rapi:')
-      suggestions.push(isEnglish
-        ? '   • Add docstrings to important functions'
-        : '   • Tambahkan docstring (komentar penjelasan) pada fungsi penting'
-      )
-      suggestions.push(isEnglish
-        ? '   • Use clear and consistent variable names'
-        : '   • Gunakan nama variabel yang jelas dan konsisten'
-      )
-      suggestions.push(isEnglish
-        ? '   • Recheck formatting and indentation'
-        : '   • Cek ulang format dan indentasi'
-      )
-    } else {
-      suggestions.push(isEnglish ? '🎉 Excellent!' : '🎉 Luar biasa!')
-      suggestions.push(isEnglish
-        ? '   Your code already meets clean code standards.'
-        : '   Kode kamu sudah memenuhi standar clean code.'
-      )
-      suggestions.push(isEnglish
-        ? '   Keep it up!'
-        : '   Pertahankan kualitas ini!'
-      )
+      suggestions.push(isEnglish ? 'Quick PEP 8 checklist:' : 'Daftar cek cepat PEP 8:')
+      suggestions.push(isEnglish ? '1. Use snake_case for variables and functions (total_score, student_count).' : '1. Gunakan snake_case untuk variabel dan fungsi (total_nilai, jumlah_siswa).')
+      suggestions.push(isEnglish ? '2. Use 4 spaces for indentation and keep lines under 79 characters.' : '2. Gunakan 4 spasi untuk indentasi dan maksimal 79 karakter per baris.')
+      suggestions.push(isEnglish ? '3. Add docstrings to functions and remove trailing whitespace.' : '3. Tambahkan docstring pada fungsi dan hapus spasi kosong di akhir baris.')
     }
 
     return suggestions
   }
 
-
-  /**
-   * Run analisis kode Python via Render API (Pylint di server)
-   * Hasil rinci dari Pylint tanpa ketergantungan Python lokal di Vercel
-   */
   private async runAnalysis(code: string, language: LanguageCode): Promise<{
     fatal: boolean
     error: number
@@ -1050,18 +893,16 @@ export class CleanCodeAnalyzer {
     let convention = 0
     const messages: { code: string; line: number; message: string; category: string }[] = []
 
-    try {
-      const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), ANALYZE_TIMEOUT)
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), ANALYZE_TIMEOUT)
 
+    try {
       const response = await fetch(`${PYTHON_API_URL}/analyze`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code, api_key: PYTHON_API_SECRET }),
         signal: controller.signal,
       })
-
-      clearTimeout(timeoutId)
 
       if (!response.ok) {
         console.error('Analyze API error:', response.status)
@@ -1071,7 +912,6 @@ export class CleanCodeAnalyzer {
       const data = await response.json()
 
       if (!data.success || !Array.isArray(data.messages)) {
-        console.warn('Analyze API returned empty, using fallback')
         return this.runFallbackAnalysis(code, language)
       }
 
@@ -1107,14 +947,17 @@ export class CleanCodeAnalyzer {
             break
         }
       }
-    } catch (err: any) {
-      console.error('Render API error, using fallback:', err.message)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err)
+      console.error('Python API unreachable, using fallback analyzer:', msg)
       return this.runFallbackAnalysis(code, language)
+    } finally {
+      clearTimeout(timeoutId)
     }
 
     const invalidNameCount = messages.filter(m => m.code === 'C0103').length
     const duplicateCodeCount = messages.filter(m => m.code === 'R0801').length
-    const statements = this.countStatements(code)
+    const statements = Math.max(1, this.countExecutableStatements(code))
 
     return {
       fatal,
@@ -1129,10 +972,6 @@ export class CleanCodeAnalyzer {
     }
   }
 
-  /**
-   * Fallback analisis berbasis TypeScript jika Pylint lokal gagal
-   * Melakukan pengecekan PEP 8 dasar tanpa Python
-   */
   private runFallbackAnalysis(code: string, language: LanguageCode): {
     fatal: boolean
     error: number
@@ -1147,7 +986,7 @@ export class CleanCodeAnalyzer {
     const messages: { code: string; line: number; message: string; category: string }[] = []
     let convention = 0
     let warning = 0
-    let refactor = 0
+    const refactor = 0
     const isEnglish = language === 'en'
 
     const lines = code.split('\n')
@@ -1155,7 +994,6 @@ export class CleanCodeAnalyzer {
     lines.forEach((line, idx) => {
       const lineNum = idx + 1
 
-      // Line too long
       if (line.length > 79) {
         const message = isEnglish
           ? `Line too long (${line.length}/79)`
@@ -1164,16 +1002,14 @@ export class CleanCodeAnalyzer {
         convention++
       }
 
-      // Trailing whitespace
-      if (/\s+$/.test(line) && line.trim().length > 0) {
+      if (line.trimEnd().length < line.length) {
         const message = isEnglish ? 'Trailing whitespace' : 'Spasi di akhir baris'
         messages.push({ code: 'C0303', line: lineNum, message, category: 'convention' })
         convention++
       }
 
-      // Bad indentation
       const indentMatch = line.match(/^(\s+)/)
-      if (indentMatch && indentMatch[1].includes(' ')) {
+      if (indentMatch && indentMatch[1].includes(' ') && line.trim().length > 0) {
         const spaces = indentMatch[1].replace(/\t/g, '    ').length
         if (spaces % 4 !== 0) {
           const message = isEnglish
@@ -1184,14 +1020,12 @@ export class CleanCodeAnalyzer {
         }
       }
 
-      // Mixed indentation
       if (/^\t+ +/.test(line) || /^ +\t+/.test(line)) {
         const message = isEnglish ? 'Mixed tabs and spaces' : 'Campuran tab dan spasi'
         messages.push({ code: 'W0312', line: lineNum, message, category: 'warning' })
         warning++
       }
 
-      // Check function naming (basic regex)
       const funcMatch = line.match(/^\s*def\s+([a-zA-Z_]\w*)\s*\(/)
       if (funcMatch) {
         const name = funcMatch[1]
@@ -1204,7 +1038,6 @@ export class CleanCodeAnalyzer {
         }
       }
 
-      // Check class naming
       const classMatch = line.match(/^\s*class\s+([a-zA-Z_]\w*)\s*[:(]/)
       if (classMatch) {
         const name = classMatch[1]
@@ -1217,7 +1050,6 @@ export class CleanCodeAnalyzer {
         }
       }
 
-      // Check eval/exec
       if (/\beval\s*\(/.test(line)) {
         const message = isEnglish ? 'Using eval() is unsafe' : 'Penggunaan eval() berbahaya'
         messages.push({ code: 'W0123', line: lineNum, message, category: 'warning' })
@@ -1230,14 +1062,12 @@ export class CleanCodeAnalyzer {
       }
     })
 
-    // Missing final newline
     if (!code.endsWith('\n')) {
       const message = isEnglish ? 'File does not end with a newline' : 'File tidak diakhiri dengan baris kosong'
       messages.push({ code: 'C0304', line: lines.length, message, category: 'convention' })
       convention++
     }
 
-    // Check for missing module docstring (basic)
     const firstNonEmpty = lines.findIndex(l => l.trim().length > 0 && !l.trim().startsWith('#'))
     if (firstNonEmpty >= 0 && !lines[firstNonEmpty].trim().startsWith('"""') && !lines[firstNonEmpty].trim().startsWith("'''")) {
       const message = isEnglish ? 'Module is missing a docstring' : 'Module tidak punya docstring'
@@ -1247,7 +1077,7 @@ export class CleanCodeAnalyzer {
 
     const invalidNameCount = messages.filter(m => m.code === 'C0103').length
     const duplicateCodeCount = messages.filter(m => m.code === 'R0801').length
-    const statements = this.countStatements(code)
+    const statements = Math.max(1, this.countExecutableStatements(code))
 
     return {
       fatal: false,
@@ -1262,18 +1092,14 @@ export class CleanCodeAnalyzer {
     }
   }
 
-  // ===== Method Helper =====
-
-  private countStatements(code: string): number {
-    const count = code
+  private countExecutableStatements(code: string): number {
+    return code
       .split('\n')
       .filter(line => {
         const trimmed = line.trim()
         return trimmed.length > 0 && !trimmed.startsWith('#')
       }).length
-    return count > 0 ? count : 1
   }
 }
 
-// Instance singleton
 export const cleanCodeAnalyzer = new CleanCodeAnalyzer()

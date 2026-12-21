@@ -12,7 +12,12 @@ export async function GET(request: Request) {
 
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser()
+
+    if (authError || !user) {
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+    }
 
     if (!supabaseAdmin) {
       // Kembalikan data kosong alih-alih error

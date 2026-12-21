@@ -80,10 +80,8 @@ export async function GET() {
   if (pretestSubmissionError) console.error('Pretest submission error:', pretestSubmissionError)
   if (posttestSubmissionError) console.error('Posttest submission error:', posttestSubmissionError)
 
-  const allMaterialsDone = totalMaterials === 0 || completedMaterials >= totalMaterials
   const pretestDone = pretestSubmission?.is_submitted ?? false
   const posttestDone = posttestSubmission?.is_submitted ?? false
-  // Make posttest available as long as a posttest exists (remove pretest/materials requirements)
   const posttestUnlocked = Boolean(posttest?.id)
 
   return NextResponse.json({

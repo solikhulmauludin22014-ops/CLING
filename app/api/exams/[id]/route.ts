@@ -4,11 +4,22 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(request: Request, context: { params: any }) {
+export async function GET(
+  _request: Request,
+  context: { params: Promise<{ id?: string }> | { id?: string } }
+) {
   try {
     const supabase = await createClient()
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser()
 
-    const params = (await Promise.resolve(context.params)) as { id?: string } | undefined
+    if (authError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const params = await Promise.resolve(context.params)
     const examId = params?.id
     if (!examId) {
       return NextResponse.json({ error: 'Exam ID required' }, { status: 400 })
@@ -16,19 +27,31 @@ export async function GET(request: Request, context: { params: any }) {
 
     const dataClient = supabaseAdmin ?? supabase
 
-    const { data: exam, error: examError } = await dataClient
-      .from('exams')
-      .select('id, title, exam_type, duration_minutes, is_active')
-      .eq('id', examId)
-      .maybeSingle()
+    const [{ data: profile }, { data: exam, error: examError }] = await Promise.all([
+      dataClient.from('profiles').select('role').eq('id', user.id).maybeSingle(),
+      dataClient
+        .from('exams')
+        .select('id, title, exam_type, duration_minutes, is_active')
+        .eq('id', examId)
+        .maybeSingle(),
+    ])
 
-    if (examError) {
-      console.error('Exam fetch error:', examError)
+    if (examError || !exam) {
       return NextResponse.json({ error: 'Exam not found' }, { status: 404 })
     }
 
-    if (!exam) {
-      return NextResponse.json({ error: 'Exam not found' }, { status: 404 })
+    const isGuru = profile?.role === 'guru'
+    if (!isGuru && !exam.is_active) {
+      const { data: existingSub } = await dataClient
+        .from('exam_submissions')
+        .select('id')
+        .eq('exam_id', examId)
+        .eq('user_id', user.id)
+        .maybeSingle()
+
+      if (!existingSub) {
+        return NextResponse.json({ error: 'Exam is not active' }, { status: 403 })
+      }
     }
 
     const { data: questions, error: questionError } = await dataClient

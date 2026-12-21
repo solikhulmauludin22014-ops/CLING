@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { createContext, useContext, useEffect, useCallback, useSyncExternalStore, type ReactNode } from 'react'
 
 type Theme = 'light' | 'dark'
 
@@ -10,44 +10,48 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
+const THEME_EVENT = 'cling-theme-change'
+
+function getClientThemeSnapshot(): Theme {
+  if (typeof window === 'undefined') return 'light'
+  const saved = window.localStorage.getItem('theme')
+  if (saved === 'light' || saved === 'dark') return saved
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
+function subscribeTheme(onStoreChange: () => void): () => void {
+  if (typeof window === 'undefined') return () => {}
+  const media = window.matchMedia('(prefers-color-scheme: dark)')
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === 'theme') onStoreChange()
+  }
+  window.addEventListener(THEME_EVENT, onStoreChange)
+  window.addEventListener('storage', handleStorage)
+  media.addEventListener('change', onStoreChange)
+  return () => {
+    window.removeEventListener(THEME_EVENT, onStoreChange)
+    window.removeEventListener('storage', handleStorage)
+    media.removeEventListener('change', onStoreChange)
+  }
+}
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>('light')
-  const [mounted, setMounted] = useState(false)
+  const theme = useSyncExternalStore<Theme>(
+    subscribeTheme,
+    getClientThemeSnapshot,
+    () => 'light'
+  )
 
   useEffect(() => {
-    setMounted(true)
-    // Cek localStorage untuk tema yang tersimpan
-    const savedTheme = localStorage.getItem('theme') as Theme
-    if (savedTheme) {
-      setTheme(savedTheme)
-    } else {
-      // Cek preferensi sistem
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-      setTheme(prefersDark ? 'dark' : 'light')
-    }
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+  }, [theme])
+
+  const toggleTheme = useCallback(() => {
+    const next: Theme = getClientThemeSnapshot() === 'light' ? 'dark' : 'light'
+    window.localStorage.setItem('theme', next)
+    document.documentElement.classList.toggle('dark', next === 'dark')
+    window.dispatchEvent(new Event(THEME_EVENT))
   }, [])
-
-  useEffect(() => {
-    if (mounted) {
-      localStorage.setItem('theme', theme)
-      // Update class document untuk styling global
-      if (theme === 'dark') {
-        document.documentElement.classList.add('dark')
-      } else {
-        document.documentElement.classList.remove('dark')
-      }
-    }
-  }, [theme, mounted])
-
-  const toggleTheme = () => {
-    setTheme(prev => prev === 'light' ? 'dark' : 'light')
-  }
-
-  // Cegah flash tema yang salah
-  if (!mounted) {
-    return null
-  }
 
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme }}>

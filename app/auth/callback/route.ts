@@ -1,13 +1,14 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
+import { sanitizeRedirectPath } from '@/lib/utils/security'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  const next = searchParams.get('next') ?? '/login'
+  const next = sanitizeRedirectPath(searchParams.get('next'), '/login')
 
   if (code) {
     const cookieStore = await cookies()

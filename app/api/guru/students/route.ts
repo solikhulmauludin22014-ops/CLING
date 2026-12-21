@@ -1,20 +1,9 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { getJakartaDayRange } from '@/lib/utils/security'
 
 export const dynamic = 'force-dynamic'
-
-// Fungsi helper untuk mendapatkan rentang tanggal hari ini
-function getTodayRange() {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const tomorrow = new Date(today)
-  tomorrow.setDate(tomorrow.getDate() + 1)
-  return {
-    start: today.toISOString(),
-    end: tomorrow.toISOString()
-  }
-}
 
 export async function GET() {
   try {
@@ -55,8 +44,7 @@ export async function GET() {
       })
     }
 
-    // Ambil rentang tanggal hari ini untuk skor harian
-    const todayRange = getTodayRange()
+    const todayRange = getJakartaDayRange()
 
     // Ambil semua profil siswa
     const { data: students, error: studentsError } = await supabaseAdmin
@@ -71,9 +59,6 @@ export async function GET() {
       throw studentsError
     }
 
-    console.log('Found students:', students?.length || 0)
-
-    // Ambil data leaderboard
     const { data: leaderboardData, error: leaderboardError } = await supabaseAdmin
       .from('leaderboard')
       .select('student_id, total_points, total_submissions, average_score, highest_score')
@@ -82,9 +67,6 @@ export async function GET() {
       console.error('Leaderboard error (table might not exist):', leaderboardError.message)
     }
 
-    console.log('Leaderboard data:', leaderboardData?.length || 0)
-
-    // Buat map dari data leaderboard
     const leaderboardMap = new Map()
     leaderboardData?.forEach((entry) => {
       leaderboardMap.set(entry.student_id, entry)
@@ -100,9 +82,6 @@ export async function GET() {
       console.error('Submission stats error:', submissionError.message)
     }
 
-    console.log('Submission stats:', submissionStats?.length || 0)
-
-    // Ambil submission hari ini untuk skor harian (skor real-time)
     const { data: todaySubmissions, error: todayError } = await supabaseAdmin
       .from('code_submissions')
       .select('student_id, clean_code_score, submitted_at')
@@ -113,8 +92,6 @@ export async function GET() {
     if (todayError) {
       console.error('Today submissions error:', todayError.message)
     }
-
-    console.log('Today submissions:', todaySubmissions?.length || 0)
 
     // Hitung statistik harian untuk setiap siswa
     const dailyStatsMap = new Map<string, {
@@ -217,8 +194,6 @@ export async function GET() {
       ...studentsWithStats.map((s) => s.highest_score),
       0
     )
-
-    console.log('Returning students:', studentsWithStats.length)
 
     return NextResponse.json({
       success: true,

@@ -16,12 +16,12 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Verify password confirmation from request body
-    const { confirmText } = await request.json()
+    const body = await request.json().catch(() => ({}))
+    const confirmText = typeof body?.confirmText === 'string' ? body.confirmText.trim() : ''
 
-    if (confirmText !== 'HAPUS AKUN') {
+    if (confirmText !== 'HAPUS AKUN' && confirmText !== 'DELETE ACCOUNT') {
       return NextResponse.json(
-        { error: 'Konfirmasi tidak valid. Ketik "HAPUS AKUN" untuk menghapus.' },
+        { error: 'Konfirmasi tidak valid. Ketik "HAPUS AKUN" atau "DELETE ACCOUNT" untuk menghapus.' },
         { status: 400 }
       )
     }
@@ -57,26 +57,14 @@ export async function DELETE(request: NextRequest) {
 
     const userRole = profile?.role || 'siswa'
 
-    // Delete related data based on role
     if (userRole === 'siswa') {
-      // Delete leaderboard entry
-      await supabaseAdmin
-        .from('leaderboard')
-        .delete()
-        .eq('student_id', userId)
-
-      // Delete code submissions
-      await supabaseAdmin
-        .from('code_submissions')
-        .delete()
-        .eq('student_id', userId)
+      await supabaseAdmin.from('exam_submissions').delete().eq('user_id', userId)
+      await supabaseAdmin.from('material_progress').delete().eq('user_id', userId)
+      await supabaseAdmin.from('leaderboard').delete().eq('student_id', userId)
+      await supabaseAdmin.from('code_submissions').delete().eq('student_id', userId)
     }
 
-    // Delete profile
-    await supabaseAdmin
-      .from('profiles')
-      .delete()
-      .eq('id', userId)
+    await supabaseAdmin.from('profiles').delete().eq('id', userId)
 
     // Delete avatar from storage if exists
     const { data: avatarFiles } = await supabaseAdmin.storage

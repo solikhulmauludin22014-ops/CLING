@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { supabaseAdmin, isAdminConfigured } from '@/lib/supabase/admin'
+import { supabaseAdmin } from '@/lib/supabase/admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,48 +24,52 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (!profile || profile.role !== 'guru') {
-      return NextResponse.json({ success: false, error: 'Forbidden: Hanya guru yang dapat mereset ujian siswa' }, { status: 403 })
+      return NextResponse.json(
+        { success: false, error: 'Forbidden: Hanya guru yang dapat mereset ujian siswa' },
+        { status: 403 }
+      )
     }
 
     const { studentId, examId } = await request.json()
 
     if (!studentId || !examId) {
-      return NextResponse.json({ success: false, error: 'Student ID dan Exam ID diperlukan' }, { status: 400 })
-    }
-
-    if (!supabaseAdmin) {
-      console.error('Reset exam progress: supabaseAdmin not configured; isAdminConfigured=', isAdminConfigured)
       return NextResponse.json(
-        { success: false, error: 'Admin client not configured', isAdminConfigured: Boolean(isAdminConfigured) },
-        { status: 500 }
+        { success: false, error: 'Student ID dan Exam ID diperlukan' },
+        { status: 400 }
       )
     }
 
-    const { data: studentProfile } = await supabaseAdmin
-      .from('profiles')
-      .select('role, name, full_name')
-      .eq('id', studentId)
-      .single()
+    if (!supabaseAdmin) {
+      return NextResponse.json(
+        { success: false, error: 'Layanan admin tidak tersedia' },
+        { status: 503 }
+      )
+    }
+
+    const [{ data: studentProfile }, { data: examRow }] = await Promise.all([
+      supabaseAdmin
+        .from('profiles')
+        .select('role, name, full_name')
+        .eq('id', studentId)
+        .maybeSingle(),
+      supabaseAdmin.from('exams').select('id, title, exam_type').eq('id', examId).maybeSingle(),
+    ])
 
     if (!studentProfile) {
       return NextResponse.json({ success: false, error: 'Siswa tidak ditemukan' }, { status: 404 })
     }
 
     if (studentProfile.role !== 'siswa') {
-      return NextResponse.json({ success: false, error: 'Hanya akun siswa yang dapat direset' }, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: 'Hanya akun siswa yang dapat direset' },
+        { status: 400 }
+      )
     }
-
-    const { data: examRow } = await supabaseAdmin
-      .from('exams')
-      .select('id, title, exam_type')
-      .eq('id', examId)
-      .single()
 
     if (!examRow) {
       return NextResponse.json({ success: false, error: 'Ujian tidak ditemukan' }, { status: 404 })
     }
 
-    console.log('Reset exam progress: deleting submissions for', { studentId, examId })
     const { data: deletedSubmissions, error: deleteSubmissionError } = await supabaseAdmin
       .from('exam_submissions')
       .delete()
@@ -73,19 +77,20 @@ export async function POST(request: NextRequest) {
       .select('id')
 
     if (deleteSubmissionError) {
-      console.error('Reset exam progress: delete submission error', deleteSubmissionError)
-      const errMsg = (deleteSubmissionError as any)?.message || JSON.stringify(deleteSubmissionError)
+      console.error('Reset exam progress error:', deleteSubmissionError.message)
       return NextResponse.json(
-        { success: false, error: 'Gagal mereset ujian siswa', detail: errMsg, isAdminConfigured: Boolean(isAdminConfigured) },
+        { success: false, error: 'Gagal mereset ujian siswa' },
         { status: 500 }
       )
     }
 
-    const deletedCount = Array.isArray(deletedSubmissions) ? deletedSubmissions.length : (deletedSubmissions ? 1 : 0)
+    const deletedCount = Array.isArray(deletedSubmissions) ? deletedSubmissions.length : 0
 
     if (deletedCount === 0) {
-      console.warn('Reset exam progress: no submissions deleted', { studentId, examId })
-      return NextResponse.json({ success: false, error: 'Tidak ada submission yang ditemukan untuk direset', deletedCount, isAdminConfigured: Boolean(isAdminConfigured) }, { status: 404 })
+      return NextResponse.json(
+        { success: false, error: 'Tidak ada submission yang ditemukan untuk direset' },
+        { status: 404 }
+      )
     }
 
     const studentName = studentProfile.full_name || studentProfile.name || 'Siswa'
@@ -97,7 +102,9 @@ export async function POST(request: NextRequest) {
     })
   } catch (error: unknown) {
     console.error('Reset exam progress error:', error)
-    const errorMessage = error instanceof Error ? error.message : 'Gagal mereset ujian siswa'
-    return NextResponse.json({ success: false, error: errorMessage }, { status: 500 })
+    return NextResponse.json(
+      { success: false, error: 'Gagal mereset ujian siswa' },
+      { status: 500 }
+    )
   }
 }

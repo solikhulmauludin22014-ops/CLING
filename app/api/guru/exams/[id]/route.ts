@@ -39,8 +39,12 @@ type UpdateExamPayload = {
   questions?: ExamQuestionInput[]
 }
 
-async function resolveExamId(request: NextRequest, context: { params: any }, payload?: { id?: string }) {
-  const params = (await Promise.resolve(context.params)) as { id?: string } | undefined
+type RouteContext = {
+  params: Promise<{ id?: string }> | { id?: string }
+}
+
+async function resolveExamId(request: NextRequest, context: RouteContext, payload?: { id?: string }) {
+  const params = await Promise.resolve(context.params)
   const fromParams = params?.id
   if (fromParams) return fromParams
 
@@ -50,7 +54,7 @@ async function resolveExamId(request: NextRequest, context: { params: any }, pay
   return payload?.id || null
 }
 
-export async function PATCH(request: NextRequest, context: { params: any }) {
+export async function PATCH(request: NextRequest, context: RouteContext) {
   try {
     const auth = await assertGuru()
     if ('error' in auth) return auth.error
@@ -59,6 +63,17 @@ export async function PATCH(request: NextRequest, context: { params: any }) {
     const examId = await resolveExamId(request, context, payload)
     if (!examId) {
       return NextResponse.json({ success: false, error: 'Exam ID required' }, { status: 400 })
+    }
+
+    if (payload.exam_type !== undefined && !['pretest', 'posttest'].includes(payload.exam_type)) {
+      return NextResponse.json({ success: false, error: 'Invalid exam type' }, { status: 400 })
+    }
+
+    if (
+      payload.duration_minutes !== undefined &&
+      (!Number.isFinite(Number(payload.duration_minutes)) || Number(payload.duration_minutes) < 1)
+    ) {
+      return NextResponse.json({ success: false, error: 'Duration must be at least 1 minute' }, { status: 400 })
     }
 
     const dataClient = supabaseAdmin ?? auth.supabase
@@ -111,7 +126,7 @@ export async function PATCH(request: NextRequest, context: { params: any }) {
   }
 }
 
-export async function DELETE(request: NextRequest, context: { params: any }) {
+export async function DELETE(request: NextRequest, context: RouteContext) {
   try {
     const auth = await assertGuru()
     if ('error' in auth) return auth.error

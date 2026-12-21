@@ -27,56 +27,101 @@ export async function POST(request: NextRequest) {
     const { examId, questionId, answerCode, runStatus } = payload
 
     if (!examId || !questionId || typeof answerCode !== 'string') {
-      return NextResponse.json({ error: 'Invalid payload' }, { status: 400 })
+      return NextResponse.json({ success: false, error: 'Invalid payload' }, { status: 400 })
     }
 
     const dataClient = supabaseAdmin ?? supabase
-    const analysis = await cleanCodeAnalyzer.analyze(answerCode, 'id')
-    const answerScore = analysis.final_score
 
-    const { data: existingSubmission, error: submissionError } = await dataClient
-      .from('exam_submissions')
-      .select('id, is_submitted')
-      .eq('exam_id', examId)
-      .eq('user_id', user.id)
-      .maybeSingle()
+    const [{ data: examRow }, { data: questionRow }, { data: existingSubmission, error: submissionError }] =
+      await Promise.all([
+        dataClient.from('exams').select('id, is_active').eq('id', examId).maybeSingle(),
+        dataClient
+          .from('exam_questions')
+          .select('id')
+          .eq('id', questionId)
+          .eq('exam_id', examId)
+          .maybeSingle(),
+        dataClient
+          .from('exam_submissions')
+          .select('id, is_submitted')
+          .eq('exam_id', examId)
+          .eq('user_id', user.id)
+          .maybeSingle(),
+      ])
+
+    if (!examRow) {
+      return NextResponse.json({ success: false, error: 'Exam not found' }, { status: 404 })
+    }
+
+    if (!examRow.is_active && !existingSubmission) {
+      return NextResponse.json({ success: false, error: 'Exam is not active' }, { status: 403 })
+    }
+
+    if (!questionRow) {
+      return NextResponse.json({ success: false, error: 'Question does not belong to this exam' }, { status: 400 })
+    }
 
     if (submissionError) {
       console.error('Submission lookup error:', submissionError)
-      return NextResponse.json({ success: false, error: 'Failed to save answer', detail: submissionError.message || submissionError }, { status: 500 })
+      return NextResponse.json({ success: false, error: 'Failed to save answer' }, { status: 500 })
     }
 
     if (existingSubmission?.is_submitted) {
-      return NextResponse.json({ error: 'Exam already submitted' }, { status: 400 })
+      return NextResponse.json({ success: false, error: 'Exam already submitted' }, { status: 400 })
     }
+
+    const analysis = await cleanCodeAnalyzer.analyze(answerCode, 'id')
+    const answerScore = Math.max(0, analysis.final_score)
 
     let submissionId = existingSubmission?.id
 
     if (!submissionId) {
+      const nowIso = new Date().toISOString()
       const { data: createdSubmission, error: createError } = await dataClient
         .from('exam_submissions')
         .insert({
           exam_id: examId,
           user_id: user.id,
           is_submitted: false,
-          started_at: new Date().toISOString(),
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
+          started_at: nowIso,
+          created_at: nowIso,
+          updated_at: nowIso,
         })
         .select('id')
         .single()
 
       if (createError || !createdSubmission) {
         console.error('Submission create error:', createError)
-        return NextResponse.json({ success: false, error: 'Failed to start exam', detail: createError?.message || createError }, { status: 500 })
+        return NextResponse.json({ success: false, error: 'Failed to start exam' }, { status: 500 })
       }
 
       submissionId = createdSubmission.id
     }
 
+    const nowIso = new Date().toISOString()
     let answerError = null
-    try {
-      const result = await dataClient
+
+    const result = await dataClient
+      .from('exam_answers')
+      .upsert(
+        {
+          submission_id: submissionId,
+          question_id: questionId,
+          answer_code: answerCode,
+          answer_score: answerScore,
+          analysis_result: analysis,
+          run_status: runStatus || 'not_run',
+          submitted_at: nowIso,
+          updated_at: nowIso,
+        },
+        { onConflict: 'submission_id,question_id' }
+      )
+
+    answerError = result.error
+
+    // Fallback for databases where analysis_result migration has not been applied yet.
+    if (answerError && /analysis_result/.test(answerError.message || '')) {
+      const fallback = await dataClient
         .from('exam_answers')
         .upsert(
           {
@@ -84,42 +129,18 @@ export async function POST(request: NextRequest) {
             question_id: questionId,
             answer_code: answerCode,
             answer_score: answerScore,
-            analysis_result: analysis,
             run_status: runStatus || 'not_run',
-            submitted_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
+            submitted_at: nowIso,
+            updated_at: nowIso,
           },
           { onConflict: 'submission_id,question_id' }
         )
-
-      answerError = result.error
-      // If error indicates missing column (schema mismatch), try fallback without analysis_result
-      if (answerError && /analysis_result/.test(answerError.message || '')) {
-        console.warn('analysis_result column missing, retrying upsert without analysis_result')
-        const fallback = await dataClient
-          .from('exam_answers')
-          .upsert(
-            {
-              submission_id: submissionId,
-              question_id: questionId,
-              answer_code: answerCode,
-              answer_score: answerScore,
-              run_status: runStatus || 'not_run',
-              submitted_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: 'submission_id,question_id' }
-          )
-        answerError = fallback.error
-      }
-    } catch (e) {
-      console.error('Answer upsert exception:', e)
-      return NextResponse.json({ success: false, error: 'Failed to save answer', detail: e instanceof Error ? e.message : String(e) }, { status: 500 })
+      answerError = fallback.error
     }
 
     if (answerError) {
       console.error('Answer upsert error:', answerError)
-      return NextResponse.json({ success: false, error: 'Failed to save answer', detail: answerError.message || answerError }, { status: 500 })
+      return NextResponse.json({ success: false, error: 'Failed to save answer' }, { status: 500 })
     }
 
     return NextResponse.json({
@@ -129,7 +150,6 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error('Submit answer error:', error)
-    const msg = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: 'Failed to save answer', detail: msg }, { status: 500 })
+    return NextResponse.json({ success: false, error: 'Failed to save answer' }, { status: 500 })
   }
 }

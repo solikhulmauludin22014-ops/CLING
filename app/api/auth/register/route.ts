@@ -1,76 +1,99 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { supabaseAdmin } from '@/lib/supabase/admin'
+import { safeTokenCompare } from '@/lib/utils/security'
+import { checkRateLimit, getClientIdentifier } from '@/lib/utils/rateLimit'
 
 export const dynamic = 'force-dynamic'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-    const { email, password, name, role, nis, nip, kelas } = body
+    const clientIp = getClientIdentifier(request)
+    const rate = checkRateLimit(`register:${clientIp}`, 10, 15 * 60 * 1000)
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Terlalu banyak percobaan pendaftaran. Coba lagi beberapa menit lagi.' },
+        { status: 429, headers: { 'Retry-After': String(rate.retryAfterSeconds) } }
+      )
+    }
 
-    // Validasi field wajib
+    const body = await request.json()
+    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
+    const password = typeof body?.password === 'string' ? body.password : ''
+    const name = typeof body?.name === 'string' ? body.name.trim() : ''
+    const role = typeof body?.role === 'string' ? body.role.trim() : ''
+    const nis = typeof body?.nis === 'string' ? body.nis.trim() : ''
+    const kelas = typeof body?.kelas === 'string' ? body.kelas.trim() : ''
+    const kodeToken = typeof body?.kodeToken === 'string' ? body.kodeToken.trim() : ''
+
     if (!email || !password || !name || !role) {
       return NextResponse.json(
-        { error: 'Email, password, nama, dan role wajib diisi' },
+        { error: 'Email, password, nama, dan role wajib diisi.' },
         { status: 400 }
       )
     }
 
-    // Validasi role
+    if (!EMAIL_PATTERN.test(email)) {
+      return NextResponse.json(
+        { error: 'Format email tidak valid.' },
+        { status: 400 }
+      )
+    }
+
     if (!['siswa', 'guru'].includes(role)) {
       return NextResponse.json(
-        { error: 'Role harus siswa atau guru' },
+        { error: 'Role harus siswa atau guru.' },
         { status: 400 }
       )
     }
 
-    // Validasi password: minimal 6 karakter dan mengandung angka
     if (password.length < 6) {
       return NextResponse.json(
-        { error: 'Password minimal 6 karakter' },
+        { error: 'Password minimal 6 karakter.' },
         { status: 400 }
       )
     }
 
     if (!/\d/.test(password)) {
       return NextResponse.json(
-        { error: 'Password harus mengandung minimal 1 angka' },
+        { error: 'Password harus mengandung minimal 1 angka.' },
         { status: 400 }
       )
     }
 
-    // Validasi field khusus berdasarkan role
     if (role === 'siswa') {
       if (!nis) {
         return NextResponse.json(
-          { error: 'NIS wajib diisi untuk siswa' },
+          { error: 'NIS wajib diisi untuk siswa.' },
           { status: 400 }
         )
       }
       if (!kelas) {
         return NextResponse.json(
-          { error: 'Kelas wajib diisi untuk siswa' },
+          { error: 'Kelas wajib diisi untuk siswa.' },
           { status: 400 }
         )
       }
     }
 
     if (role === 'guru') {
-      // Validasi kode token sekolah untuk guru
-      const { kodeToken } = body
-      const VALID_TEACHER_TOKEN = 'ae45-bb91-c001-f5a2'
-      
+      const expectedToken = process.env.TEACHER_REGISTRATION_TOKEN?.trim()
+      if (!expectedToken) {
+        return NextResponse.json(
+          { error: 'Pendaftaran guru belum dikonfigurasi. Hubungi administrator sekolah.' },
+          { status: 503 }
+        )
+      }
+
       if (!kodeToken) {
         return NextResponse.json(
-          { error: 'Kode Token Sekolah wajib diisi untuk guru' },
+          { error: 'Kode Token Sekolah wajib diisi untuk guru.' },
           { status: 400 }
         )
       }
-      
-      if (kodeToken !== VALID_TEACHER_TOKEN) {
+
+      if (!safeTokenCompare(kodeToken, expectedToken)) {
         return NextResponse.json(
           { error: 'Kode Token Sekolah tidak valid. Hubungi administrator sekolah.' },
           { status: 400 }
@@ -78,22 +101,20 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Buat Supabase admin client
-    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-      },
-    })
+    if (!supabaseAdmin) {
+      return NextResponse.json(
+        { error: 'Layanan pendaftaran sedang tidak tersedia.' },
+        { status: 503 }
+      )
+    }
 
-    // Buat user di auth.users
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
       email,
       password,
-      email_confirm: true, // Konfirmasi email otomatis
+      email_confirm: true,
       user_metadata: {
         name,
-        full_name: name,  // Simpan juga sebagai full_name
+        full_name: name,
         role,
         nis: role === 'siswa' ? nis : null,
         kelas: role === 'siswa' ? kelas : null,
@@ -101,27 +122,27 @@ export async function POST(request: NextRequest) {
     })
 
     if (authError) {
-      console.error('Auth error:', authError)
-      if (authError.message.includes('already')) {
+      console.error('Auth error during registration:', authError.message)
+      if (authError.message.toLowerCase().includes('already')) {
         return NextResponse.json(
-          { error: 'Email sudah terdaftar' },
+          { error: 'Email sudah terdaftar.' },
           { status: 400 }
         )
       }
       return NextResponse.json(
-        { error: authError.message },
+        { error: 'Gagal membuat akun. Periksa kembali data Anda.' },
         { status: 400 }
       )
     }
 
     if (!authData.user) {
       return NextResponse.json(
-        { error: 'Gagal membuat akun' },
+        { error: 'Gagal membuat akun.' },
         { status: 500 }
       )
     }
 
-    // Masukkan ke tabel profiles - PENTING: harus berhasil
+    const nowIso = new Date().toISOString()
     const profileData = {
       id: authData.user.id,
       email,
@@ -130,46 +151,40 @@ export async function POST(request: NextRequest) {
       role,
       nis: role === 'siswa' ? nis : null,
       kelas: role === 'siswa' ? kelas : null,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      created_at: nowIso,
+      updated_at: nowIso,
     }
-    
-    console.log('Creating profile with data:', profileData)
-    
-    const { data: profileResult, error: profileError } = await supabaseAdmin
+
+    const { error: profileError } = await supabaseAdmin
       .from('profiles')
       .upsert(profileData, { onConflict: 'id' })
-      .select()
 
     if (profileError) {
-      console.error('Profile error:', profileError)
-      // Coba insert tanpa upsert
-      const { error: insertError } = await supabaseAdmin
-        .from('profiles')
-        .insert(profileData)
-      
-      if (insertError) {
-        console.error('Profile insert also failed:', insertError)
-      }
-    } else {
-      console.log('Profile created successfully:', profileResult)
+      console.error('Profile creation failed, rolling back auth user:', profileError.message)
+      await supabaseAdmin.auth.admin.deleteUser(authData.user.id)
+      return NextResponse.json(
+        { error: 'Gagal menyimpan profil akun. Silakan coba lagi.' },
+        { status: 500 }
+      )
     }
 
-    // Jika siswa, buat entry leaderboard kosong
     if (role === 'siswa') {
-      await supabaseAdmin.from('leaderboard').upsert({
-        student_id: authData.user.id,
-        total_points: 0,
-        total_submissions: 0,
-        average_score: 0,
-        highest_score: 0,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'student_id' })
+      await supabaseAdmin.from('leaderboard').upsert(
+        {
+          student_id: authData.user.id,
+          total_points: 0,
+          total_submissions: 0,
+          average_score: 0,
+          highest_score: 0,
+          updated_at: nowIso,
+        },
+        { onConflict: 'student_id' }
+      )
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Registrasi berhasil! Silakan login.',
+      message: 'Registrasi berhasil. Silakan login.',
       user: {
         id: authData.user.id,
         email: authData.user.email,
@@ -178,9 +193,8 @@ export async function POST(request: NextRequest) {
     })
   } catch (error: unknown) {
     console.error('Register error:', error)
-    const errorMessage = error instanceof Error ? error.message : 'Registrasi gagal'
     return NextResponse.json(
-      { error: errorMessage },
+      { error: 'Registrasi gagal. Silakan coba lagi.' },
       { status: 500 }
     )
   }
