@@ -27,7 +27,7 @@ export default function HomePage() {
     >
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-emerald-700 focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-violet-700 focus:text-white"
       >
         {tr('Lewati ke konten utama', 'Skip to main content')}
       </a>
@@ -42,7 +42,7 @@ export default function HomePage() {
           className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3"
         >
           <Link href="/" className="flex items-center gap-3 min-h-[44px]">
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-700 text-white shrink-0">
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-violet-700 text-white shrink-0">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   strokeLinecap="round"
@@ -95,7 +95,7 @@ export default function HomePage() {
 
             <Link
               href="/login"
-              className="inline-flex items-center justify-center min-h-[44px] px-4 sm:px-5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150"
+              className="inline-flex items-center justify-center min-h-[44px] px-4 sm:px-5 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium transition-colors duration-150"
             >
               {tr('Masuk', 'Sign In')}
             </Link>
@@ -121,7 +121,7 @@ export default function HomePage() {
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link
                   href="/login"
-                  className="inline-flex items-center justify-center min-h-[44px] px-6 py-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-medium text-base transition-colors duration-150"
+                  className="inline-flex items-center justify-center min-h-[44px] px-6 py-3 rounded-lg bg-violet-700 hover:bg-violet-800 text-white font-medium text-base transition-colors duration-150"
                 >
                   {tr('Buka Compiler', 'Open Compiler')}
                 </Link>
@@ -151,7 +151,7 @@ export default function HomePage() {
                   }`}
                 >
                   <span>latihan_rata_rata.py</span>
-                  <span className={isDark ? 'text-emerald-400' : 'text-emerald-700'}>
+                  <span className={isDark ? 'text-violet-400' : 'text-violet-700'}>
                     PEP 8 &middot; Pylint
                   </span>
                 </div>
@@ -333,7 +333,7 @@ export default function HomePage() {
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
                     <svg
-                      className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5"
+                      className="w-5 h-5 text-violet-700 dark:text-violet-400 shrink-0 mt-0.5"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -362,7 +362,7 @@ export default function HomePage() {
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
                     <svg
-                      className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5"
+                      className="w-5 h-5 text-violet-700 dark:text-violet-400 shrink-0 mt-0.5"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"

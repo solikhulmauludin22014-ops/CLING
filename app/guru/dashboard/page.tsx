@@ -716,8 +716,8 @@ export default function GuruDashboard() {
               className={`w-full flex items-center min-h-[44px] px-3 py-2 rounded-lg text-sm font-medium text-left transition-colors duration-150 ${
                 isCurrent
                   ? isDark
-                    ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                    : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                    ? 'bg-violet-950 text-violet-300 border border-violet-800'
+                    : 'bg-violet-50 text-violet-800 border border-violet-200'
                   : isDark
                     ? 'text-slate-300 hover:bg-slate-800 hover:text-white border border-transparent'
                     : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-transparent'
@@ -846,7 +846,7 @@ export default function GuruDashboard() {
     <div className={`min-h-screen flex flex-col transition-colors duration-150 ${isDark ? 'bg-slate-900 text-slate-50' : 'bg-slate-50 text-slate-900'}`}>
       <a
         href="#guru-main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-emerald-700 focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-violet-700 focus:text-white"
       >
         {tr('Lewati ke konten utama', 'Skip to main content')}
       </a>
@@ -1083,7 +1083,7 @@ export default function GuruDashboard() {
                 disabled={actionBusy}
                 onClick={executeConfirmAction}
                 className={`min-h-[44px] px-4 py-2 rounded-lg text-white text-sm font-medium disabled:opacity-50 ${
-                  confirmDialogCopy.danger ? 'bg-red-700 hover:bg-red-800' : 'bg-emerald-700 hover:bg-emerald-800'
+                  confirmDialogCopy.danger ? 'bg-red-700 hover:bg-red-800' : 'bg-violet-700 hover:bg-violet-800'
                 }`}
               >
                 {actionBusy ? tr('Memproses...', 'Processing...') : confirmDialogCopy.confirmLabel}

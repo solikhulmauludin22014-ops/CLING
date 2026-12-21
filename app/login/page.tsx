@@ -113,8 +113,8 @@ export default function LoginPage() {
 
   const inputClass = `w-full min-h-[44px] px-4 py-2.5 rounded-lg border text-sm transition-colors duration-150 ${
     isDark
-      ? 'bg-slate-900 border-slate-600 text-slate-100 placeholder-slate-400 focus:border-emerald-400'
-      : 'bg-white border-slate-300 text-slate-900 placeholder-slate-500 focus:border-emerald-700'
+      ? 'bg-slate-900 border-slate-600 text-slate-100 placeholder-slate-400 focus:border-violet-400'
+      : 'bg-white border-slate-300 text-slate-900 placeholder-slate-500 focus:border-violet-700'
   }`
 
   return (
@@ -143,7 +143,7 @@ export default function LoginPage() {
           <div className="lg:col-span-6 w-full max-w-md mx-auto">
             <div className="mb-6">
               <div className="flex items-center gap-3 mb-4">
-                <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-emerald-700 text-white">
+                <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-violet-700 text-white">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
                   </svg>
@@ -219,7 +219,7 @@ export default function LoginPage() {
                         setShowForgotPassword(true)
                       }}
                       className={`text-xs font-medium min-h-[32px] px-1 rounded transition-colors duration-150 ${
-                        isDark ? 'text-emerald-400 hover:text-emerald-300' : 'text-emerald-700 hover:text-emerald-800'
+                        isDark ? 'text-violet-400 hover:text-violet-300' : 'text-violet-700 hover:text-violet-800'
                       }`}
                     >
                       {tr('Lupa password?', 'Forgot password?')}
@@ -277,7 +277,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white py-3 px-4 rounded-lg font-medium text-sm transition-colors duration-150 disabled:opacity-50"
+                  className="w-full min-h-[44px] bg-violet-700 hover:bg-violet-800 text-white py-3 px-4 rounded-lg font-medium text-sm transition-colors duration-150 disabled:opacity-50"
                 >
                   {loading ? tr('Memproses...', 'Signing in...') : tr('Masuk', 'Sign In')}
                 </button>
@@ -287,7 +287,7 @@ export default function LoginPage() {
                 {tr('Belum punya akun?', "Don't have an account?")}{' '}
                 <Link
                   href="/register"
-                  className={`font-medium underline ${isDark ? 'text-emerald-400 hover:text-emerald-300' : 'text-emerald-700 hover:text-emerald-800'}`}
+                  className={`font-medium underline ${isDark ? 'text-violet-400 hover:text-violet-300' : 'text-violet-700 hover:text-violet-800'}`}
                 >
                   {tr('Daftar akun kelas', 'Register here')}
                 </Link>
@@ -304,7 +304,7 @@ export default function LoginPage() {
               <div className="relative aspect-[4/3] w-full bg-slate-900">
                 {showVisualFallback ? (
                   <div className="h-full w-full flex flex-col items-center justify-center p-8 text-center text-slate-200">
-                    <p className="font-mono text-sm text-emerald-400">CLING Python Lab</p>
+                    <p className="font-mono text-sm text-violet-400">CLING Python Lab</p>
                     <p className="mt-2 text-base font-medium">
                       {tr('Ruang praktik Clean Code Python', 'Python Clean Code practice space')}
                     </p>
@@ -398,7 +398,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={closeForgotPassword}
-                  className="w-full min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150"
+                  className="w-full min-h-[44px] bg-violet-700 hover:bg-violet-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150"
                 >
                   {tr('Kembali ke halaman masuk', 'Back to sign in')}
                 </button>
@@ -441,7 +441,7 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={forgotLoading}
-                    className="w-full min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150 disabled:opacity-50"
+                    className="w-full min-h-[44px] bg-violet-700 hover:bg-violet-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150 disabled:opacity-50"
                   >
                     {forgotLoading
                       ? tr('Mengirim...', 'Sending...')

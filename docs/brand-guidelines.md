@@ -17,12 +17,12 @@
 
 ## 3. Logo & Mark Usage
 
-- **Primary Mark:** Crisp `</>` code-bracket SVG glyph inside a solid emerald `#047857` rounded square (`8px` radius), paired with the wordmark `CLING` in `IBM Plex Sans` weight `600`.
+- **Primary Mark:** Crisp `</>` code-bracket SVG glyph inside a solid violet `#6D28D9` rounded square (`8px` radius), paired with the wordmark `CLING` in `IBM Plex Sans` weight `600`.
 - **Restrictions:** No gradient wordmarks, no glow halos, no sparkle icons, no emoji substitutes.
 
 ## 4. Color & Typography Summary
 
 - **Neutrals:** Slate ramp (`#F8FAFC` / `#FFFFFF` in Light Mode; `#0F172A` / `#1E293B` in Dark Mode).
-- **Signal Accent:** Emerald (`#047857` light, `#34D399` dark ink).
+- **Primary Brand Accent:** Violet (`#6D28D9` light, `#A78BFA` dark ink). Semantic emerald (`#047857` / `#34D399`) is reserved strictly for pass/success states.
 - **Fonts:** `IBM Plex Sans` for interface text; `JetBrains Mono` strictly for Python code, Pylint codes, and tabular scores.
 - **Accessibility Floor:** Every foreground/background combination meets WCAG 2.2 AA (`>= 4.5:1` normal text, `>= 3:1` large text and UI boundaries).

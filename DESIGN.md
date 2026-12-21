@@ -7,7 +7,7 @@
 
 - **Product:** A browser-based Python compiler, PEP 8 analyzer, and classroom exam system for SMK students and teachers.
 - **Character:** Exact, instructive, calm.
-- **World:** Technical notebook and code workbench: crisp paper surfaces in light mode, low-glare slate workbench in dark mode, with Pylint-pass emerald as the single signal accent.
+- **World:** Technical notebook and code workbench: crisp paper surfaces in light mode, low-glare slate workbench in dark mode, with high-contrast violet as the primary brand accent and emerald reserved for semantic pass states.
 - **Moments:** The live Python code and PEP 8 score inspection panel, and clear numeric score readouts with tabular figures.
 - **Signature:** Monospace code badges and `tabular-nums` Pylint score indicators framed by crisp hairline borders (`1px`).
 
@@ -17,7 +17,7 @@ CLING follows a Technical Notebook aesthetic built for vocational school compute
 
 ## 2. Color Palette & Roles (WCAG AA Verified)
 
-Core palette: Slate neutral ramp + 1 deliberate Emerald accent (`#047857` light / `#34D399` dark). Semantic red and amber appear strictly for error and warning states paired with text or an icon.
+Core palette: Slate neutral ramp + 1 deliberate Violet primary brand accent (`#6D28D9` light / `#A78BFA` dark ink). Semantic emerald, red, and amber appear strictly for success, error, and warning states paired with text or an icon.
 
 | Role | Light Mode | Dark Mode | Verified Contrast |
 |------|------------|-----------|-------------------|
@@ -28,9 +28,10 @@ Core palette: Slate neutral ramp + 1 deliberate Emerald accent (`#047857` light 
 | Primary Ink (`--text-primary`) | `#0F172A` | `#F8FAFC` | 17.06:1 on canvas |
 | Secondary Ink (`--text-secondary`) | `#334155` | `#CBD5E1` | 9.90:1 light / 12.02:1 dark |
 | Muted Ink (`--text-muted`) | `#475569` | `#94A3B8` | 7.58:1 light / 5.71:1 dark |
-| Primary Accent (`--accent`) | `#047857` | `#059669` | 5.48:1 with `#FFFFFF` text |
-| Accent Ink (`--accent-ink`) | `#047857` | `#34D399` | 5.48:1 light / 9.29:1 dark |
-| Accent Tint (`--accent-tint`) | `#ECFDF5` | `#064E3B` | 7.29:1 with `#065F46` light |
+| Primary Accent (`--accent`) | `#6D28D9` | `#7C3AED` | 7.10:1 light / 5.70:1 dark with `#FFFFFF` text |
+| Accent Ink (`--accent-ink`) | `#6D28D9` | `#A78BFA` | 6.79:1 light / 6.56:1 dark canvas (5.38:1 surface) |
+| Accent Tint (`--accent-tint`) | `#F5F3FF` | `#2E1065` | 8.19:1 light / 8.25:1 dark |
+| Success (`--success`) | `#047857` | `#34D399` | Semantic pass states only |
 | Danger (`--danger`) | `#B91C1C` | `#F87171` | Error states only |
 | Warning (`--warning`) | `#B45309` | `#FBBF24` | Warning states only |
 
@@ -47,7 +48,7 @@ Core palette: Slate neutral ramp + 1 deliberate Emerald accent (`#047857` light 
 
 ## 4. Component Stylings
 
-- **Buttons:** Primary `bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg min-h-[44px]`; Secondary neutral hairline border; Destructive `bg-red-700 hover:bg-red-800 text-white`.
+- **Buttons:** Primary `bg-violet-700 hover:bg-violet-800 text-white rounded-lg min-h-[44px]`; Secondary neutral hairline border; Destructive `bg-red-700 hover:bg-red-800 text-white`.
 - **Inputs & Selects:** `min-h-[44px] rounded-lg border` with visible `<label htmlFor>` and explicit `:focus-visible` outline (`2px solid var(--accent-ink)`).
 - **Cards & Panels:** `rounded-xl border` with `20px` to `24px` padding; never nested cards.
 - **Modals:** `rounded-2xl border shadow-xl` with `role="dialog"`, `aria-modal="true"`, `aria-labelledby`, and `Escape` key dismissal.
@@ -80,5 +81,5 @@ Core palette: Slate neutral ramp + 1 deliberate Emerald accent (`#047857` light 
 
 ## 9. Agent Prompt Guide
 
-- **Quick tokens:** Canvas `#F8FAFC` / `#0F172A`, Surface `#FFFFFF` / `#1E293B`, Primary Ink `#0F172A` / `#F8FAFC`, Accent `#047857` / `#34D399`, Fonts `IBM Plex Sans` + `JetBrains Mono`.
+- **Quick tokens:** Canvas `#F8FAFC` / `#0F172A`, Surface `#FFFFFF` / `#1E293B`, Primary Ink `#0F172A` / `#F8FAFC`, Accent `#6D28D9` / `#A78BFA`, Fonts `IBM Plex Sans` + `JetBrains Mono`.
 - **Prompt pattern:** "Build [screen/component] for CLING using `DESIGN.md` tokens, `IBM Plex Sans` + `JetBrains Mono`, Light and Dark mode (`dark:` class), `min-h-[44px]` touch targets, semantic landmarks, and zero decorative emoji or colored glows."

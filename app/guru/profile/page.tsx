@@ -473,7 +473,7 @@ export default function GuruProfilePage() {
               </h2>
 
               <div className="flex flex-col sm:flex-row items-center gap-5 mb-8">
-                <div className="w-24 h-24 rounded-full overflow-hidden bg-emerald-700 flex items-center justify-center text-white text-3xl font-semibold">
+                <div className="w-24 h-24 rounded-full overflow-hidden bg-violet-700 flex items-center justify-center text-white text-3xl font-semibold">
                   {isSafeHttpUrl(profile.avatar_url) ? (
                     <img
                       src={profile.avatar_url}
@@ -593,7 +593,7 @@ export default function GuruProfilePage() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="min-h-[44px] px-5 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
+                    className="min-h-[44px] px-5 py-2.5 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
                   >
                     {saving ? t('btnSaving') : t('btnSave')}
                   </button>

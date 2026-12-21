@@ -83,7 +83,7 @@ export default function ExamsTab({
           <button
             type="button"
             onClick={onCreateExam}
-            className="min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150"
+            className="min-h-[44px] px-4 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium transition-colors duration-150"
           >
             {tr('Buat Ujian Baru', 'New Exam')}
           </button>
@@ -99,7 +99,7 @@ export default function ExamsTab({
             <button
               type="button"
               onClick={onRetryLoad}
-              className="min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium"
+              className="min-h-[44px] px-4 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium"
             >
               {tr('Coba lagi', 'Retry')}
             </button>
@@ -119,7 +119,7 @@ export default function ExamsTab({
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs uppercase font-semibold text-emerald-700 dark:text-emerald-400">
+                    <span className="font-mono text-xs uppercase font-semibold text-violet-700 dark:text-violet-400">
                       {exam.exam_type}
                     </span>
                     <span
@@ -195,7 +195,7 @@ export default function ExamsTab({
               type="button"
               onClick={onDownloadExamScoresExcel}
               disabled={filteredExamScoreRows.length === 0}
-              className="min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
+              className="min-h-[44px] px-4 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
             >
               {tr('Ekspor Rekap Excel', 'Export Exam Excel')}
             </button>
@@ -318,7 +318,7 @@ export default function ExamsTab({
                       </td>
                       <td className="py-3 px-4">
                         <p className="font-medium">{row.exam_title}</p>
-                        <p className="text-xs font-mono uppercase text-emerald-700 dark:text-emerald-400">
+                        <p className="text-xs font-mono uppercase text-violet-700 dark:text-violet-400">
                           {row.exam_type}
                         </p>
                       </td>

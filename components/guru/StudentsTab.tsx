@@ -99,7 +99,7 @@ export default function StudentsTab({
           <p className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             {tr('Rata-rata Kelas', 'Class Average')}
           </p>
-          <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+          <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-violet-700 dark:text-violet-400">
             {filteredStats.classAverage.toFixed(2)} / 10
           </p>
         </div>
@@ -138,7 +138,7 @@ export default function StudentsTab({
                 type="button"
                 onClick={onDownloadExcel}
                 disabled={filteredStudents.length === 0}
-                className="min-h-[44px] px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
+                className="min-h-[44px] px-3.5 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
               >
                 {tr('Ekspor Excel', 'Export Excel')}
               </button>
@@ -237,7 +237,7 @@ export default function StudentsTab({
             <button
               type="button"
               onClick={onRetryLoad}
-              className="min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium"
+              className="min-h-[44px] px-4 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium"
             >
               {tr('Muat ulang', 'Retry')}
             </button>
@@ -253,7 +253,7 @@ export default function StudentsTab({
               <button
                 type="button"
                 onClick={onResetFilters}
-                className="min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium"
+                className="min-h-[44px] px-4 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium"
               >
                 {tr('Reset filter', 'Reset filters')}
               </button>
@@ -271,7 +271,7 @@ export default function StudentsTab({
                       checked={allVisibleSelected}
                       onChange={onToggleSelectAllVisible}
                       aria-label={tr('Pilih semua siswa yang tampil', 'Select all visible students')}
-                      className="w-4 h-4 accent-emerald-700"
+                      className="w-4 h-4 accent-violet-700"
                     />
                   </th>
                   <th className="py-3 px-4 font-semibold">{tr('Siswa', 'Student')}</th>
@@ -298,7 +298,7 @@ export default function StudentsTab({
                           checked={selectedStudentIds.includes(student.id)}
                           onChange={() => onToggleSelectStudent(student.id)}
                           aria-label={tr(`Pilih ${student.name}`, `Select ${student.name}`)}
-                          className="w-4 h-4 accent-emerald-700"
+                          className="w-4 h-4 accent-violet-700"
                         />
                       </td>
                       <td className="py-3 px-4">

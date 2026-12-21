@@ -44,8 +44,8 @@ export default function ForgotPasswordPage() {
 
   const inputClass = `w-full min-h-[44px] px-4 py-2.5 rounded-lg border text-sm transition-colors duration-150 ${
     isDark
-      ? 'bg-slate-900 border-slate-600 text-slate-100 placeholder-slate-400 focus:border-emerald-400'
-      : 'bg-white border-slate-300 text-slate-900 placeholder-slate-500 focus:border-emerald-700'
+      ? 'bg-slate-900 border-slate-600 text-slate-100 placeholder-slate-400 focus:border-violet-400'
+      : 'bg-white border-slate-300 text-slate-900 placeholder-slate-500 focus:border-violet-700'
   }`
 
   return (
@@ -103,7 +103,7 @@ export default function ForgotPasswordPage() {
               </div>
               <Link
                 href="/login"
-                className="inline-flex items-center justify-center w-full min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150"
+                className="inline-flex items-center justify-center w-full min-h-[44px] bg-violet-700 hover:bg-violet-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150"
               >
                 {tr('Kembali ke halaman masuk', 'Back to sign in')}
               </Link>
@@ -144,7 +144,7 @@ export default function ForgotPasswordPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150 disabled:opacity-50"
+                  className="w-full min-h-[44px] bg-violet-700 hover:bg-violet-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150 disabled:opacity-50"
                 >
                   {loading ? tr('Mengirim...', 'Sending...') : tr('Kirim tautan reset', 'Send reset link')}
                 </button>

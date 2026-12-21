@@ -271,7 +271,7 @@ export default function SiswaMateriPage() {
                   setSearchTerm('')
                   setSelectedCategory('all')
                 }}
-                className="mt-2 min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150"
+                className="mt-2 min-h-[44px] px-4 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium transition-colors duration-150"
               >
                 {tr('Reset filter', 'Reset filters')}
               </button>
@@ -357,7 +357,7 @@ export default function SiswaMateriPage() {
                               ? isDark
                                 ? 'bg-emerald-950 border border-emerald-700 text-emerald-200 hover:bg-emerald-900'
                                 : 'bg-emerald-50 border border-emerald-300 text-emerald-900 hover:bg-emerald-100'
-                              : 'bg-emerald-700 hover:bg-emerald-800 text-white'
+                              : 'bg-violet-700 hover:bg-violet-800 text-white'
                           }`}
                         >
                           {isCompleted ? tr('Sudah Dibuka', 'Opened') : tr('Buka Materi', 'Open Material')}
@@ -408,7 +408,7 @@ export default function SiswaMateriPage() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg bg-slate-900 text-white dark:bg-emerald-700 text-sm font-medium shadow-lg"
+          className="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg bg-slate-900 text-white dark:bg-violet-700 text-sm font-medium shadow-lg"
         >
           {toastMessage}
         </div>

@@ -7,7 +7,8 @@ Single source of truth generated for CLING (Clean Learning Integrated Gateway) f
 - **Product Type:** Vocational School Python Clean Code LMS & Online Compiler
 - **Theme Support:** Light Mode + Dark Mode (`darkMode: 'class'` in Tailwind)
 - **Typography:** `IBM Plex Sans` (UI & prose) + `JetBrains Mono` (code, Pylint IDs, `tabular-nums` figures)
-- **Primary Accent:** Emerald (`#047857` light / `#059669` dark fill / `#34D399` dark ink)
+- **Primary Accent:** Violet (`#6D28D9` light / `#7C3AED` dark fill / `#A78BFA` dark ink)
+- **Semantic Success:** Emerald (`#047857` light / `#34D399` dark ink) reserved for pass states only
 - **Neutral Ramp:** Slate (`#F8FAFC` to `#0F172A`)
 
 ## Token Files

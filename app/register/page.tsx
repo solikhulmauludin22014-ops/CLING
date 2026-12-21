@@ -95,8 +95,8 @@ export default function RegisterPage() {
 
   const inputClasses = `w-full min-h-[44px] px-4 py-2.5 rounded-lg border text-sm transition-colors duration-150 ${
     isDark
-      ? 'bg-slate-900 border-slate-600 text-slate-100 placeholder-slate-400 focus:border-emerald-400'
-      : 'bg-white border-slate-300 text-slate-900 placeholder-slate-500 focus:border-emerald-700'
+      ? 'bg-slate-900 border-slate-600 text-slate-100 placeholder-slate-400 focus:border-violet-400'
+      : 'bg-white border-slate-300 text-slate-900 placeholder-slate-500 focus:border-violet-700'
   }`
 
   const labelClasses = `block text-sm font-medium mb-1.5 ${isDark ? 'text-slate-200' : 'text-slate-800'}`
@@ -129,7 +129,7 @@ export default function RegisterPage() {
           </p>
           <Link
             href="/login"
-            className="inline-flex items-center justify-center w-full min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 px-6 rounded-lg font-medium text-sm transition-colors duration-150"
+            className="inline-flex items-center justify-center w-full min-h-[44px] bg-violet-700 hover:bg-violet-800 text-white py-2.5 px-6 rounded-lg font-medium text-sm transition-colors duration-150"
           >
             {tr('Masuk sekarang', 'Sign in now')}
           </Link>
@@ -227,7 +227,7 @@ export default function RegisterPage() {
                   onClick={() => setFormData({ ...formData, role: 'siswa', kodeToken: '' })}
                   className={`min-h-[44px] py-2.5 px-4 rounded-lg border text-sm font-medium transition-colors duration-150 ${
                     formData.role === 'siswa'
-                      ? 'bg-emerald-700 border-emerald-700 text-white'
+                      ? 'bg-violet-700 border-violet-700 text-white'
                       : isDark
                         ? 'bg-slate-900 border-slate-600 text-slate-200 hover:bg-slate-700'
                         : 'bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-100'
@@ -241,7 +241,7 @@ export default function RegisterPage() {
                   onClick={() => setFormData({ ...formData, role: 'guru', nis: '', kelas: '' })}
                   className={`min-h-[44px] py-2.5 px-4 rounded-lg border text-sm font-medium transition-colors duration-150 ${
                     formData.role === 'guru'
-                      ? 'bg-emerald-700 border-emerald-700 text-white'
+                      ? 'bg-violet-700 border-violet-700 text-white'
                       : isDark
                         ? 'bg-slate-900 border-slate-600 text-slate-200 hover:bg-slate-700'
                         : 'bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-100'
@@ -421,7 +421,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[44px] bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white py-3 px-6 rounded-lg font-medium text-sm transition-colors duration-150 mt-2"
+              className="w-full min-h-[44px] bg-violet-700 hover:bg-violet-800 disabled:opacity-50 text-white py-3 px-6 rounded-lg font-medium text-sm transition-colors duration-150 mt-2"
             >
               {loading ? tr('Mendaftar...', 'Creating account...') : tr('Daftar akun', 'Create account')}
             </button>
@@ -431,7 +431,7 @@ export default function RegisterPage() {
             {tr('Sudah punya akun?', 'Already have an account?')}{' '}
             <Link
               href="/login"
-              className={`font-medium underline ${isDark ? 'text-emerald-400 hover:text-emerald-300' : 'text-emerald-700 hover:text-emerald-800'}`}
+              className={`font-medium underline ${isDark ? 'text-violet-400 hover:text-violet-300' : 'text-violet-700 hover:text-violet-800'}`}
             >
               {tr('Masuk di sini', 'Sign in here')}
             </Link>

@@ -131,8 +131,8 @@ export default function StudentShell({
               className={`flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
                 isActive
                   ? isDark
-                    ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                    : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                    ? 'bg-violet-950 text-violet-300 border border-violet-800'
+                    : 'bg-violet-50 text-violet-800 border border-violet-200'
                   : isDark
                     ? 'text-slate-300 hover:bg-slate-800 hover:text-white border border-transparent'
                     : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-transparent'
@@ -175,7 +175,7 @@ export default function StudentShell({
     >
       <a
         href="#student-main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-emerald-700 focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-violet-700 focus:text-white"
       >
         {tr('Lewati ke konten utama', 'Skip to main content')}
       </a>
@@ -205,7 +205,7 @@ export default function StudentShell({
               <span>{tr('Menu', 'Menu')}</span>
             </button>
 
-            <Link href="/siswa/compiler" className="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-700 text-white shrink-0" aria-label="CLING">
+            <Link href="/siswa/compiler" className="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-lg bg-violet-700 text-white shrink-0" aria-label="CLING">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
               </svg>

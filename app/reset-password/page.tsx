@@ -90,8 +90,8 @@ export default function ResetPasswordPage() {
 
   const inputClass = `w-full min-h-[44px] px-4 py-2.5 pr-12 rounded-lg border text-sm transition-colors duration-150 ${
     isDark
-      ? 'bg-slate-900 border-slate-600 text-slate-100 placeholder-slate-400 focus:border-emerald-400'
-      : 'bg-white border-slate-300 text-slate-900 placeholder-slate-500 focus:border-emerald-700'
+      ? 'bg-slate-900 border-slate-600 text-slate-100 placeholder-slate-400 focus:border-violet-400'
+      : 'bg-white border-slate-300 text-slate-900 placeholder-slate-500 focus:border-violet-700'
   }`
 
   const strengthText =
@@ -152,7 +152,7 @@ export default function ResetPasswordPage() {
               </div>
               <Link
                 href="/lupa-password"
-                className="inline-flex items-center justify-center w-full min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150"
+                className="inline-flex items-center justify-center w-full min-h-[44px] bg-violet-700 hover:bg-violet-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150"
               >
                 {tr('Kirim ulang tautan reset', 'Request new reset link')}
               </Link>
@@ -177,7 +177,7 @@ export default function ResetPasswordPage() {
               </div>
               <Link
                 href="/login"
-                className="inline-flex items-center justify-center w-full min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150"
+                className="inline-flex items-center justify-center w-full min-h-[44px] bg-violet-700 hover:bg-violet-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150"
               >
                 {tr('Masuk sekarang', 'Sign in now')}
               </Link>
@@ -327,7 +327,7 @@ export default function ResetPasswordPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150 disabled:opacity-50"
+                  className="w-full min-h-[44px] bg-violet-700 hover:bg-violet-800 text-white py-2.5 px-4 rounded-lg font-medium text-sm transition-colors duration-150 disabled:opacity-50"
                 >
                   {loading ? tr('Menyimpan...', 'Saving...') : tr('Simpan password baru', 'Save new password')}
                 </button>

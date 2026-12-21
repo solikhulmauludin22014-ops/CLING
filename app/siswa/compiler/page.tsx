@@ -453,7 +453,7 @@ export default function SiswaCompilerPage() {
                   type="button"
                   onClick={handleExecute}
                   disabled={runLoading}
-                  className="min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
+                  className="min-h-[44px] px-4 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
                 >
                   {runLoading ? tr('Menjalankan...', 'Running...') : tr('Jalankan', 'Run')}
                 </button>
@@ -463,8 +463,8 @@ export default function SiswaCompilerPage() {
                   disabled={analysisLoading}
                   className={`min-h-[44px] px-4 py-2 rounded-lg border text-sm font-medium transition-colors duration-150 disabled:opacity-50 ${
                     isDark
-                      ? 'bg-slate-800 border-emerald-600 text-emerald-300 hover:bg-slate-700'
-                      : 'bg-emerald-50 border-emerald-600 text-emerald-800 hover:bg-emerald-100'
+                      ? 'bg-slate-800 border-violet-500 text-violet-300 hover:bg-slate-700'
+                      : 'bg-violet-50 border-violet-600 text-violet-800 hover:bg-violet-100'
                   }`}
                 >
                   {analysisLoading ? tr('Menganalisis...', 'Analyzing...') : tr('Analisis PEP 8', 'Analyze PEP 8')}
@@ -512,7 +512,7 @@ export default function SiswaCompilerPage() {
                   onScroll={syncGutterScroll}
                   spellCheck={false}
                   placeholder={tr('# Tulis kode Python Anda di sini', '# Write your Python code here')}
-                  className="w-full h-[420px] sm:h-[480px] p-4 bg-slate-950 text-slate-100 font-mono text-xs sm:text-sm leading-6 resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400"
+                  className="w-full h-[420px] sm:h-[480px] p-4 bg-slate-950 text-slate-100 font-mono text-xs sm:text-sm leading-6 resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-400"
                 />
               </div>
             </div>
@@ -540,8 +540,8 @@ export default function SiswaCompilerPage() {
                 className={`min-h-[44px] px-4 py-3 text-sm font-medium transition-colors duration-150 border-b-2 ${
                   activeTab === 'output'
                     ? isDark
-                      ? 'border-emerald-400 text-emerald-300 bg-slate-900/40'
-                      : 'border-emerald-700 text-emerald-800 bg-emerald-50/60'
+                      ? 'border-violet-400 text-violet-300 bg-slate-900/40'
+                      : 'border-violet-700 text-violet-800 bg-violet-50/60'
                     : isDark
                       ? 'border-transparent text-slate-300 hover:text-white'
                       : 'border-transparent text-slate-600 hover:text-slate-900'
@@ -559,8 +559,8 @@ export default function SiswaCompilerPage() {
                 className={`min-h-[44px] px-4 py-3 text-sm font-medium transition-colors duration-150 border-b-2 ${
                   activeTab === 'analysis'
                     ? isDark
-                      ? 'border-emerald-400 text-emerald-300 bg-slate-900/40'
-                      : 'border-emerald-700 text-emerald-800 bg-emerald-50/60'
+                      ? 'border-violet-400 text-violet-300 bg-slate-900/40'
+                      : 'border-violet-700 text-violet-800 bg-violet-50/60'
                     : isDark
                       ? 'border-transparent text-slate-300 hover:text-white'
                       : 'border-transparent text-slate-600 hover:text-slate-900'
@@ -690,7 +690,7 @@ export default function SiswaCompilerPage() {
               </div>
               <div className={`h-2.5 w-full rounded-full overflow-hidden ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`}>
                 <div
-                  className="h-full bg-emerald-600 dark:bg-emerald-500 transition-[width] duration-200"
+                  className="h-full bg-violet-600 dark:bg-violet-500 transition-[width] duration-200"
                   style={{ width: `${scorePercentage}%` }}
                 />
               </div>
@@ -703,7 +703,7 @@ export default function SiswaCompilerPage() {
               </div>
               <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
                 <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{tr('Tertinggi', 'Highest')}</p>
-                <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-violet-700 dark:text-violet-400">
                   {historyStats.highest.toFixed(1)}
                 </p>
               </div>
@@ -776,7 +776,7 @@ export default function SiswaCompilerPage() {
                   <button
                     type="button"
                     onClick={loadHistory}
-                    className="min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium"
+                    className="min-h-[44px] px-4 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium"
                   >
                     {tr('Coba lagi', 'Retry')}
                   </button>
@@ -824,7 +824,7 @@ export default function SiswaCompilerPage() {
                             <button
                               type="button"
                               onClick={() => setPendingAction({ kind: 'loadHistory', entry })}
-                              className="min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-medium"
+                              className="min-h-[44px] px-4 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-xs font-medium"
                             >
                               {tr('Muat ke editor', 'Load into editor')}
                             </button>
@@ -887,7 +887,7 @@ export default function SiswaCompilerPage() {
                 type="button"
                 onClick={executePendingAction}
                 className={`min-h-[44px] px-4 py-2 rounded-lg text-white text-sm font-medium ${
-                  pendingAction.kind === 'clear' ? 'bg-red-700 hover:bg-red-800' : 'bg-emerald-700 hover:bg-emerald-800'
+                  pendingAction.kind === 'clear' ? 'bg-red-700 hover:bg-red-800' : 'bg-violet-700 hover:bg-violet-800'
                 }`}
               >
                 {pendingAction.kind === 'clear' ? tr('Bersihkan', 'Clear') : tr('Muat kode', 'Load code')}

@@ -6,7 +6,7 @@ Aktifkan dan patuhi seluruh skill di `.agent/skills/` sesuai konteks pekerjaan, 
 
 1. **Design & UI (`antislop*`, `unslop`, `impeccable`, `awesome design md`, `ui ux pro max`)**:
    - Rujuk `PRODUCT.md`, `DESIGN.md`, `design-system/cling/MASTER.md`, `design-system/cling/tokens.json`, dan `docs/brand-guidelines.md`.
-   - Jaga estetika Technical Notebook (Slate + Emerald `#047857` / `#34D399`, `IBM Plex Sans` + `JetBrains Mono`), kontras WCAG AA Light/Dark, target sentuh minimal `44x44px`, tanpa em dash, tanpa emoji dekoratif, tanpa `transition-all`.
+   - Jaga estetika Technical Notebook (Slate + Violet `#6D28D9` / `#A78BFA` sebagai warna utama, Emerald hanya untuk status sukses semantik, `IBM Plex Sans` + `JetBrains Mono`), kontras WCAG AA Light/Dark, target sentuh minimal `44x44px`, tanpa em dash, tanpa emoji dekoratif, tanpa `transition-all`.
 
 2. **Clean Code & Architecture (`fullstack clean code`, `ponytail`)**:
    - Hindari `: any`, dead code, dan dependensi yang tidak terpakai.

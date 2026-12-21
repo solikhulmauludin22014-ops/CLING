@@ -174,18 +174,18 @@ export default function SiswaUjianPage() {
         {status?.activeExamId && (
           <div
             className={`rounded-xl p-5 border flex flex-wrap items-center justify-between gap-4 ${
-              isDark ? 'bg-emerald-950/40 border-emerald-800' : 'bg-emerald-50 border-emerald-200'
+              isDark ? 'bg-violet-950/40 border-violet-800' : 'bg-violet-50 border-violet-200'
             }`}
           >
             <div>
-              <p className={`text-xs font-medium ${isDark ? 'text-emerald-300' : 'text-emerald-800'}`}>
+              <p className={`text-xs font-medium ${isDark ? 'text-violet-300' : 'text-violet-800'}`}>
                 {t('activeExam')}
               </p>
               <p className="text-base font-semibold mt-0.5">{t('continueExam')}</p>
             </div>
             <Link
               href={`/exams/${status.activeExamId}`}
-              className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150"
+              className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium transition-colors duration-150"
             >
               {t('continueExam')}
             </Link>
@@ -244,7 +244,7 @@ export default function SiswaUjianPage() {
                 {pretestAvailable && !pretestDone && status?.pretest?.id ? (
                   <Link
                     href={`/exams/${status.pretest.id}`}
-                    className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150"
+                    className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium transition-colors duration-150"
                   >
                     {t('startPretest')}
                   </Link>
@@ -298,7 +298,7 @@ export default function SiswaUjianPage() {
                 {posttestAvailable && posttestUnlocked && !posttestDone && status?.posttest?.id ? (
                   <Link
                     href={`/exams/${status.posttest.id}`}
-                    className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150"
+                    className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium transition-colors duration-150"
                   >
                     {t('startPosttest')}
                   </Link>

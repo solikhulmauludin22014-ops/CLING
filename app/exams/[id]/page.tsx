@@ -433,7 +433,7 @@ export default function ExamPage() {
             <button
               type="button"
               onClick={loadExam}
-              className="min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150"
+              className="min-h-[44px] px-4 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium transition-colors duration-150"
             >
               {t('retry')}
             </button>
@@ -465,7 +465,7 @@ export default function ExamPage() {
           </p>
           <Link
             href="/siswa/ujian"
-            className="inline-flex items-center min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150"
+            className="inline-flex items-center min-h-[44px] px-4 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium transition-colors duration-150"
           >
             {t('backToExams')}
           </Link>
@@ -484,12 +484,12 @@ export default function ExamPage() {
         >
           <h1 className="text-2xl font-semibold">{t('submittedTitle')}</h1>
           <p className={`text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{t('submittedScore')}</p>
-          <p className="text-4xl font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+          <p className="text-4xl font-mono font-semibold tabular-nums text-violet-700 dark:text-violet-400">
             {finalScoreResult.toFixed(2)} / 10
           </p>
           <Link
             href="/siswa/ujian"
-            className="inline-flex items-center justify-center w-full min-h-[44px] px-4 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150"
+            className="inline-flex items-center justify-center w-full min-h-[44px] px-4 py-2.5 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium transition-colors duration-150"
           >
             {t('backToExams')}
           </Link>
@@ -597,7 +597,7 @@ export default function ExamPage() {
                       onClick={() => switchToQuestion(idx)}
                       className={`min-w-[44px] min-h-[44px] rounded-lg border text-sm font-mono font-semibold tabular-nums transition-colors duration-150 ${
                         isCurrent
-                          ? 'bg-emerald-700 text-white border-emerald-700'
+                          ? 'bg-violet-700 text-white border-violet-700'
                           : isAnswered
                             ? isDark
                               ? 'bg-emerald-950 text-emerald-200 border-emerald-700 hover:bg-emerald-900'
@@ -676,7 +676,7 @@ export default function ExamPage() {
                 type="button"
                 onClick={handleSaveNext}
                 disabled={saveLoading || submitLoading}
-                className="min-h-[44px] px-4 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
+                className="min-h-[44px] px-4 py-2.5 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
               >
                 {saveLoading ? t('saving') : isLastQuestion ? t('saveCurrent') : t('saveNext')}
               </button>

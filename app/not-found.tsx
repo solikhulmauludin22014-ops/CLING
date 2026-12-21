@@ -5,7 +5,7 @@ export default function NotFound() {
     <main className="min-h-screen flex items-center justify-center px-4 py-12 bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-50">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 sm:p-8 space-y-5">
         <div className="space-y-2">
-          <p className="font-mono text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+          <p className="font-mono text-xs font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-400">
             404 Not Found
           </p>
           <h1 className="text-2xl font-semibold">Halaman tidak ditemukan</h1>
@@ -17,7 +17,7 @@ export default function NotFound() {
         <div className="flex flex-wrap gap-3">
           <Link
             href="/"
-            className="inline-flex items-center min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150"
+            className="inline-flex items-center min-h-[44px] px-4 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium transition-colors duration-150"
           >
             Ke Beranda
           </Link>

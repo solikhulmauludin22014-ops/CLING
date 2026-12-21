@@ -112,7 +112,7 @@ export default function MaterialsTab({
               type="file"
               accept=".pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
               onChange={onFileSelect}
-              className={`w-full text-sm file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-emerald-700 file:text-white ${
+              className={`w-full text-sm file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-violet-700 file:text-white ${
                 isDark ? 'text-slate-300' : 'text-slate-700'
               }`}
             />
@@ -133,7 +133,7 @@ export default function MaterialsTab({
           <button
             type="submit"
             disabled={isUploading || !selectedFile}
-            className="w-full min-h-[44px] px-4 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
+            className="w-full min-h-[44px] px-4 py-2.5 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
           >
             {isUploading ? tr('Mengunggah materi...', 'Uploading material...') : tr('Unggah Materi', 'Upload Material')}
           </button>
@@ -160,7 +160,7 @@ export default function MaterialsTab({
             <button
               type="button"
               onClick={onRetryLoad}
-              className="min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium"
+              className="min-h-[44px] px-4 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-sm font-medium"
             >
               {tr('Coba lagi', 'Retry')}
             </button>
@@ -182,7 +182,7 @@ export default function MaterialsTab({
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs uppercase font-semibold text-emerald-700 dark:text-emerald-400">
+                      <span className="font-mono text-xs uppercase font-semibold text-violet-700 dark:text-violet-400">
                         {material.file_type}
                       </span>
                       {material.category && (
