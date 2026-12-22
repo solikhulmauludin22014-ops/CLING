@@ -83,19 +83,19 @@ export default function StudentsTab({
   return (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className={`rounded-xl border p-4 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'}`}>
+        <div className={`rounded-xl border p-4 ${isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'}`}>
           <p className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             {tr('Total Siswa (Terfilter)', 'Students (Filtered)')}
           </p>
           <p className="mt-1 font-mono text-2xl font-semibold tabular-nums">{filteredStats.totalStudents}</p>
         </div>
-        <div className={`rounded-xl border p-4 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'}`}>
+        <div className={`rounded-xl border p-4 ${isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'}`}>
           <p className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             {tr('Total Analisis', 'Total Submissions')}
           </p>
           <p className="mt-1 font-mono text-2xl font-semibold tabular-nums">{filteredStats.totalSubmissions}</p>
         </div>
-        <div className={`rounded-xl border p-4 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'}`}>
+        <div className={`rounded-xl border p-4 ${isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'}`}>
           <p className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             {tr('Rata-rata Kelas', 'Class Average')}
           </p>
@@ -103,7 +103,7 @@ export default function StudentsTab({
             {filteredStats.classAverage.toFixed(2)} / 10
           </p>
         </div>
-        <div className={`rounded-xl border p-4 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'}`}>
+        <div className={`rounded-xl border p-4 ${isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'}`}>
           <p className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             {tr('Skor Tertinggi', 'Highest Score')}
           </p>
@@ -116,10 +116,10 @@ export default function StudentsTab({
       <section
         aria-labelledby="students-table-heading"
         className={`rounded-xl border overflow-hidden ${
-          isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+          isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
         }`}
       >
-        <div className={`p-4 sm:p-5 border-b space-y-4 ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
+        <div className={`p-4 sm:p-5 border-b space-y-4 ${isDark ? 'border-slate-600' : 'border-slate-300'}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="students-table-heading" className="text-base font-semibold">
               {tr('Daftar Progres Siswa', 'Student Progress Table')}
@@ -263,7 +263,13 @@ export default function StudentsTab({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className={`border-b text-xs ${isDark ? 'bg-slate-900/60 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700'}`}>
+                <tr
+                  className={`border-b divide-x text-xs ${
+                    isDark
+                      ? 'bg-slate-900/70 border-slate-600 divide-slate-600 text-slate-300'
+                      : 'bg-slate-100 border-slate-300 divide-slate-300 text-slate-700'
+                  }`}
+                >
                   <th className="py-3 px-4 w-12">
                     <input
                       ref={selectAllRef}
@@ -283,14 +289,18 @@ export default function StudentsTab({
                   <th className="py-3 px-4 font-semibold text-right">{tr('Aksi', 'Actions')}</th>
                 </tr>
               </thead>
-              <tbody className={`divide-y ${isDark ? 'divide-slate-700' : 'divide-slate-200'}`}>
+              <tbody className={`divide-y ${isDark ? 'divide-slate-600' : 'divide-slate-300'}`}>
                 {filteredStudents.map((student) => {
                   const avgGrade = getGradeInfo(student.average_score, isDark, tr)
                   const dailyGrade = getGradeInfo(student.daily_score, isDark, tr)
                   return (
                     <tr
                       key={student.id}
-                      className={isDark ? 'hover:bg-slate-700/40' : 'hover:bg-slate-50'}
+                      className={`divide-x ${
+                        isDark
+                          ? 'divide-slate-600 hover:bg-slate-700/40'
+                          : 'divide-slate-300 hover:bg-slate-50'
+                      }`}
                     >
                       <td className="py-3 px-4">
                         <input

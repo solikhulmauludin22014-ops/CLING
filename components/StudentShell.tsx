@@ -107,7 +107,7 @@ export default function StudentShell({
 
   const renderNavLinks = (closeOnNavigate: boolean) => (
     <div className="flex flex-col h-full">
-      <div className="px-4 py-4 border-b border-slate-200 dark:border-slate-700">
+      <div className="px-4 py-4 border-b border-slate-300 dark:border-slate-600">
         <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
           {tr('Akun siswa', 'Student account')}
         </p>
@@ -145,7 +145,7 @@ export default function StudentShell({
         })}
       </nav>
 
-      <div className="p-3 border-t border-slate-200 dark:border-slate-700">
+      <div className="p-3 border-t border-slate-300 dark:border-slate-600">
         <button
           type="button"
           onClick={() => {
@@ -182,7 +182,7 @@ export default function StudentShell({
 
       <header
         className={`sticky top-0 z-30 border-b transition-colors duration-150 ${
-          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+          isDark ? 'bg-slate-900 border-slate-600' : 'bg-white border-slate-300'
         }`}
       >
         <div className="px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -232,7 +232,7 @@ export default function StudentShell({
         {/* Persistent desktop sidebar (CSS-driven, zero post-hydration CLS). */}
         <aside
           className={`hidden lg:block w-64 shrink-0 border-r ${
-            isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+            isDark ? 'bg-slate-900 border-slate-600' : 'bg-white border-slate-300'
           }`}
         >
           <div className="sticky top-16 h-[calc(100vh-4rem)]">{renderNavLinks(false)}</div>
@@ -253,10 +253,10 @@ export default function StudentShell({
             />
             <div
               className={`relative w-72 max-w-[85vw] h-full border-r flex flex-col ${
-                isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                isDark ? 'bg-slate-900 border-slate-600' : 'bg-white border-slate-300'
               }`}
             >
-              <div className="flex items-center justify-between px-4 h-16 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center justify-between px-4 h-16 border-b border-slate-300 dark:border-slate-600">
                 <span className="font-semibold">CLING</span>
                 <button
                   type="button"
@@ -294,7 +294,7 @@ export default function StudentShell({
           />
           <div
             className={`relative w-full max-w-sm rounded-2xl border p-6 shadow-xl ${
-              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
             }`}
           >
             <h2 id="student-logout-title" className="text-lg font-semibold">

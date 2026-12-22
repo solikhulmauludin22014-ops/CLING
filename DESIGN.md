@@ -24,7 +24,7 @@ Core palette: Slate neutral ramp + 1 deliberate Violet primary brand accent (`#6
 | Canvas (`--bg-canvas`) | `#F8FAFC` | `#0F172A` | Base surface |
 | Surface (`--bg-surface`) | `#FFFFFF` | `#1E293B` | Raised card/panel |
 | Subtle Surface (`--bg-subtle`) | `#F1F5F9` | `#273449` | Table header, secondary panel |
-| Border (`--border-default`) | `#CBD5E1` | `#334155` | Hairline structure |
+| Border (`--border-default`) | `#CBD5E1` | `#475569` | Crisp canvas and table grid borders |
 | Primary Ink (`--text-primary`) | `#0F172A` | `#F8FAFC` | 17.06:1 on canvas |
 | Secondary Ink (`--text-secondary`) | `#334155` | `#CBD5E1` | 9.90:1 light / 12.02:1 dark |
 | Muted Ink (`--text-muted`) | `#475569` | `#94A3B8` | 7.58:1 light / 5.71:1 dark |
@@ -50,7 +50,8 @@ Core palette: Slate neutral ramp + 1 deliberate Violet primary brand accent (`#6
 
 - **Buttons:** Primary `bg-violet-700 hover:bg-violet-800 text-white rounded-lg min-h-[44px]`; Secondary neutral hairline border; Destructive `bg-red-700 hover:bg-red-800 text-white`.
 - **Inputs & Selects:** `min-h-[44px] rounded-lg border` with visible `<label htmlFor>` and explicit `:focus-visible` outline (`2px solid var(--accent-ink)`).
-- **Cards & Panels:** `rounded-xl border` with `20px` to `24px` padding; never nested cards.
+- **Cards & Panels:** `rounded-xl border border-slate-300 dark:border-slate-600` with `20px` to `24px` padding; code/output canvases use `border border-slate-700 dark:border-slate-600`.
+- **Tables:** Outer frame `rounded-xl border border-slate-300 dark:border-slate-600`; every header and data cell separated by crisp horizontal and vertical grid lines (`divide-x divide-y border-slate-300 dark:border-slate-600`).
 - **Modals:** `rounded-2xl border shadow-xl` with `role="dialog"`, `aria-modal="true"`, `aria-labelledby`, and `Escape` key dismissal.
 - **Icons:** Inline `1.75px` to `2px` stroke SVGs sized `16px` to `20px`, `aria-hidden="true"`. Zero decorative emoji.
 

@@ -408,7 +408,7 @@ export default function ExamPage() {
         <div
           role="status"
           className={`w-full max-w-md rounded-xl border p-8 text-center ${
-            isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+            isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
           }`}
         >
           <p className="text-base font-medium">{t('loadingExam')}</p>
@@ -422,7 +422,7 @@ export default function ExamPage() {
       <div className={`${pageShellClass} flex items-center justify-center p-4`}>
         <main
           className={`w-full max-w-md rounded-xl border p-6 space-y-4 ${
-            isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+            isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
           }`}
         >
           <h1 className="text-xl font-semibold">{t('notFound')}</h1>
@@ -456,7 +456,7 @@ export default function ExamPage() {
       <div className={`${pageShellClass} flex items-center justify-center p-4`}>
         <main
           className={`w-full max-w-md rounded-xl border p-6 space-y-4 ${
-            isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+            isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
           }`}
         >
           <h1 className="text-xl font-semibold">{exam ? exam.title : t('notFound')}</h1>
@@ -479,7 +479,7 @@ export default function ExamPage() {
       <div className={`${pageShellClass} flex items-center justify-center p-4`}>
         <main
           className={`w-full max-w-md rounded-xl border p-8 text-center space-y-4 ${
-            isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+            isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
           }`}
         >
           <h1 className="text-2xl font-semibold">{t('submittedTitle')}</h1>
@@ -505,7 +505,7 @@ export default function ExamPage() {
     <div className={pageShellClass}>
       <header
         className={`sticky top-0 z-30 border-b ${
-          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+          isDark ? 'bg-slate-900 border-slate-600' : 'bg-white border-slate-300'
         }`}
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -559,7 +559,7 @@ export default function ExamPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <section
             className={`rounded-xl border p-5 sm:p-6 space-y-5 ${
-              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
             }`}
           >
             <div>
@@ -573,7 +573,7 @@ export default function ExamPage() {
               <h3 className={`text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                 {t('starterCode')}
               </h3>
-              <pre className="mt-2 bg-slate-950 text-slate-100 text-xs font-mono rounded-lg p-4 overflow-x-auto whitespace-pre-wrap break-words">
+              <pre className="mt-2 bg-slate-950 text-slate-100 text-xs font-mono rounded-lg border border-slate-700 dark:border-slate-600 p-4 overflow-x-auto whitespace-pre-wrap break-words">
                 {currentQuestion.dirty_code_template}
               </pre>
             </div>
@@ -633,7 +633,7 @@ export default function ExamPage() {
 
           <section
             className={`rounded-xl border p-5 sm:p-6 space-y-4 ${
-              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
             }`}
           >
             <div>
@@ -648,7 +648,7 @@ export default function ExamPage() {
                 spellCheck={false}
                 className={`w-full h-72 rounded-lg border p-3.5 font-mono text-sm leading-6 transition-colors duration-150 ${
                   isDark
-                    ? 'bg-slate-950 text-slate-100 border-slate-700'
+                    ? 'bg-slate-950 text-slate-100 border-slate-600'
                     : 'bg-slate-50 text-slate-900 border-slate-300'
                 }`}
                 value={currentCode}
@@ -695,7 +695,7 @@ export default function ExamPage() {
               <p className={`text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                 {t('output')}
               </p>
-              <pre className="mt-2 bg-slate-950 text-emerald-300 font-mono text-xs rounded-lg p-4 min-h-[120px] max-h-64 overflow-auto whitespace-pre-wrap break-words">
+              <pre className="mt-2 bg-slate-950 text-emerald-300 font-mono text-xs rounded-lg border border-slate-700 dark:border-slate-600 p-4 min-h-[120px] max-h-64 overflow-auto whitespace-pre-wrap break-words">
                 {output || t('runTip')}
               </pre>
             </div>
@@ -713,7 +713,7 @@ export default function ExamPage() {
           <div className="absolute inset-0 bg-slate-950/60" onClick={() => setShowSubmitConfirm(false)} />
           <div
             className={`relative w-full max-w-md rounded-2xl border p-6 shadow-xl ${
-              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
             }`}
           >
             <h2 id="confirm-submit-title" className="text-lg font-semibold">
@@ -752,7 +752,7 @@ export default function ExamPage() {
         >
           <div
             className={`rounded-xl border px-6 py-4 text-sm font-medium shadow-xl ${
-              isDark ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+              isDark ? 'bg-slate-800 border-slate-600 text-slate-100' : 'bg-white border-slate-300 text-slate-900'
             }`}
           >
             {t('processing')}

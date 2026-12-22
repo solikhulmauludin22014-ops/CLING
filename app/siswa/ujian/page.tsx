@@ -174,7 +174,7 @@ export default function SiswaUjianPage() {
         {status?.activeExamId && (
           <div
             className={`rounded-xl p-5 border flex flex-wrap items-center justify-between gap-4 ${
-              isDark ? 'bg-violet-950/40 border-violet-800' : 'bg-violet-50 border-violet-200'
+              isDark ? 'bg-violet-950/40 border-violet-600' : 'bg-violet-50 border-violet-300'
             }`}
           >
             <div>
@@ -196,7 +196,7 @@ export default function SiswaUjianPage() {
           <div
             role="status"
             className={`rounded-xl border p-10 text-center ${
-              isDark ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-white border-slate-200 text-slate-600'
+              isDark ? 'bg-slate-800 border-slate-600 text-slate-300' : 'bg-white border-slate-300 text-slate-600'
             }`}
           >
             {t('loading')}
@@ -221,7 +221,7 @@ export default function SiswaUjianPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <section
               className={`rounded-xl border p-6 flex flex-col justify-between gap-5 ${
-                isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+                isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
               }`}
             >
               <div>
@@ -264,7 +264,7 @@ export default function SiswaUjianPage() {
 
             <section
               className={`rounded-xl border p-6 flex flex-col justify-between gap-5 ${
-                isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+                isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
               }`}
             >
               <div>

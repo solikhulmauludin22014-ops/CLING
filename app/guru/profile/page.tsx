@@ -400,7 +400,7 @@ export default function GuruProfilePage() {
 
       <header
         className={`sticky top-0 z-30 border-b ${
-          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+          isDark ? 'bg-slate-900 border-slate-600' : 'bg-white border-slate-300'
         }`}
       >
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -439,7 +439,7 @@ export default function GuruProfilePage() {
           <div
             role="status"
             className={`rounded-xl border p-12 text-center text-sm ${
-              isDark ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-white border-slate-200 text-slate-600'
+              isDark ? 'bg-slate-800 border-slate-600 text-slate-300' : 'bg-white border-slate-300 text-slate-600'
             }`}
           >
             {t('loadingProfile')}
@@ -465,7 +465,7 @@ export default function GuruProfilePage() {
             <section
               aria-labelledby="guru-profile-heading"
               className={`rounded-xl p-5 sm:p-8 border ${
-                isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+                isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
               }`}
             >
               <h2 id="guru-profile-heading" className="text-lg font-semibold mb-6">
@@ -473,7 +473,7 @@ export default function GuruProfilePage() {
               </h2>
 
               <div className="flex flex-col sm:flex-row items-center gap-5 mb-8">
-                <div className="w-24 h-24 rounded-full overflow-hidden bg-violet-700 flex items-center justify-center text-white text-3xl font-semibold">
+                <div className="w-24 h-24 rounded-full overflow-hidden border border-slate-300 dark:border-slate-600 bg-violet-700 flex items-center justify-center text-white text-3xl font-semibold">
                   {isSafeHttpUrl(profile.avatar_url) ? (
                     <img
                       src={profile.avatar_url}
@@ -641,7 +641,7 @@ export default function GuruProfilePage() {
           />
           <div
             className={`relative w-full max-w-md rounded-2xl border p-6 shadow-xl ${
-              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
             }`}
           >
             <h2 id="guru-delete-modal-title" className="text-lg font-semibold">
@@ -710,7 +710,7 @@ export default function GuruProfilePage() {
           <div className="absolute inset-0 bg-slate-950/60" onClick={() => setShowLogoutModal(false)} />
           <div
             className={`relative w-full max-w-sm rounded-2xl border p-6 shadow-xl ${
-              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
             }`}
           >
             <h2 id="guru-logout-modal-title" className="text-lg font-semibold">

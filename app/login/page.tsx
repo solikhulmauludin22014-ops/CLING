@@ -165,7 +165,7 @@ export default function LoginPage() {
 
             <div
               className={`rounded-xl border p-6 sm:p-8 ${
-                isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+                isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
               }`}
             >
               {error && (
@@ -283,7 +283,7 @@ export default function LoginPage() {
                 </button>
               </form>
 
-              <div className={`mt-6 pt-5 border-t text-center text-sm ${isDark ? 'border-slate-700 text-slate-400' : 'border-slate-200 text-slate-600'}`}>
+              <div className={`mt-6 pt-5 border-t text-center text-sm ${isDark ? 'border-slate-600 text-slate-400' : 'border-slate-300 text-slate-600'}`}>
                 {tr('Belum punya akun?', "Don't have an account?")}{' '}
                 <Link
                   href="/register"
@@ -298,7 +298,7 @@ export default function LoginPage() {
           <div className="lg:col-span-6 w-full max-w-xl lg:max-w-none mx-auto">
             <div
               className={`rounded-xl border overflow-hidden ${
-                isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+                isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
               }`}
             >
               <div className="relative aspect-[4/3] w-full bg-slate-900">
@@ -326,7 +326,7 @@ export default function LoginPage() {
                   />
                 )}
               </div>
-              <div className={`px-5 py-4 border-t ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
+              <div className={`px-5 py-4 border-t ${isDark ? 'border-slate-600' : 'border-slate-300'}`}>
                 <p className="text-sm font-medium">
                   {tr('Ruang Fokus Coding', 'Coding Focus Space')}
                 </p>
@@ -353,7 +353,7 @@ export default function LoginPage() {
 
           <div
             className={`relative w-full max-w-md rounded-2xl border p-6 sm:p-8 shadow-xl ${
-              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
             }`}
           >
             <button

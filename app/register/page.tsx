@@ -110,7 +110,7 @@ export default function RegisterPage() {
       >
         <main
           className={`rounded-xl p-6 sm:p-8 border max-w-md w-full text-center ${
-            isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+            isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
           }`}
         >
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 mb-4">
@@ -162,7 +162,7 @@ export default function RegisterPage() {
       <main className="flex-1 flex items-center justify-center px-4 py-8">
         <div
           className={`rounded-xl p-6 sm:p-8 border max-w-md w-full ${
-            isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+            isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
           }`}
         >
           <div className="mb-6">
@@ -427,7 +427,7 @@ export default function RegisterPage() {
             </button>
           </form>
 
-          <div className={`mt-6 pt-5 border-t text-center text-sm ${isDark ? 'border-slate-700 text-slate-400' : 'border-slate-200 text-slate-600'}`}>
+          <div className={`mt-6 pt-5 border-t text-center text-sm ${isDark ? 'border-slate-600 text-slate-400' : 'border-slate-300 text-slate-600'}`}>
             {tr('Sudah punya akun?', 'Already have an account?')}{' '}
             <Link
               href="/login"

@@ -431,12 +431,12 @@ export default function SiswaCompilerPage() {
           <section
             aria-labelledby="editor-heading"
             className={`xl:col-span-7 rounded-xl border overflow-hidden ${
-              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
             }`}
           >
             <div
               className={`px-4 py-3 border-b flex flex-wrap items-center justify-between gap-3 ${
-                isDark ? 'bg-slate-900/60 border-slate-700' : 'bg-slate-50 border-slate-200'
+                isDark ? 'bg-slate-900/60 border-slate-600' : 'bg-slate-50 border-slate-300'
               }`}
             >
               <div className="flex items-center gap-2">
@@ -487,7 +487,7 @@ export default function SiswaCompilerPage() {
               </div>
             </div>
 
-            <div className="flex bg-slate-950 text-slate-100">
+            <div className="flex bg-slate-950 text-slate-100 border-t border-slate-700 dark:border-slate-600">
               <div
                 ref={gutterRef}
                 aria-hidden="true"
@@ -522,13 +522,13 @@ export default function SiswaCompilerPage() {
           <section
             aria-label={tr('Keluaran dan hasil analisis', 'Output and analysis results')}
             className={`xl:col-span-5 rounded-xl border overflow-hidden ${
-              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
             }`}
           >
             <div
               role="tablist"
               aria-label={tr('Tab hasil compiler', 'Compiler result tabs')}
-              className={`grid grid-cols-2 border-b ${isDark ? 'border-slate-700' : 'border-slate-200'}`}
+              className={`grid grid-cols-2 border-b ${isDark ? 'border-slate-600' : 'border-slate-300'}`}
             >
               <button
                 type="button"
@@ -578,7 +578,7 @@ export default function SiswaCompilerPage() {
                       {tr('Waktu eksekusi:', 'Execution time:')} {executionTime}
                     </p>
                   )}
-                  <pre className="bg-slate-950 text-emerald-300 font-mono text-xs sm:text-sm rounded-lg p-4 min-h-[260px] overflow-x-auto whitespace-pre-wrap break-words">
+                  <pre className="bg-slate-950 text-emerald-300 font-mono text-xs sm:text-sm rounded-lg border border-slate-700 dark:border-slate-600 p-4 min-h-[260px] overflow-x-auto whitespace-pre-wrap break-words">
                     {output || tr('Klik "Jalankan" untuk melihat keluaran program Python Anda.', 'Click "Run" to view your Python program output.')}
                   </pre>
                 </div>
@@ -601,7 +601,7 @@ export default function SiswaCompilerPage() {
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+                        <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-600' : 'bg-slate-50 border-slate-300'}`}>
                           <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                             {tr('Penamaan', 'Names')}
                           </p>
@@ -609,7 +609,7 @@ export default function SiswaCompilerPage() {
                             {Math.round(analysis.breakdown.meaningful_names.score)}%
                           </p>
                         </div>
-                        <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+                        <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-600' : 'bg-slate-50 border-slate-300'}`}>
                           <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                             {tr('Duplikasi', 'Duplication')}
                           </p>
@@ -617,7 +617,7 @@ export default function SiswaCompilerPage() {
                             {Math.round(analysis.breakdown.code_duplication.score)}%
                           </p>
                         </div>
-                        <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+                        <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-600' : 'bg-slate-50 border-slate-300'}`}>
                           <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                             {tr('Kualitas PEP 8', 'PEP 8 Quality')}
                           </p>
@@ -631,7 +631,7 @@ export default function SiswaCompilerPage() {
                         <h3 className="text-sm font-semibold">{tr('Saran perbaikan', 'Improvement notes')}</h3>
                         <div
                           className={`rounded-lg border p-3.5 font-mono text-xs leading-5 space-y-1 max-h-60 overflow-y-auto scrollbar-thin ${
-                            isDark ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'
+                            isDark ? 'bg-slate-900 border-slate-600 text-slate-200' : 'bg-slate-50 border-slate-300 text-slate-800'
                           }`}
                         >
                           {analysis.suggestions.filter(Boolean).map((line, i) => (
@@ -661,7 +661,7 @@ export default function SiswaCompilerPage() {
           <section
             aria-labelledby="progress-heading"
             className={`md:col-span-7 rounded-xl border p-5 space-y-4 ${
-              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -688,7 +688,7 @@ export default function SiswaCompilerPage() {
                 </span>
                 <span className="font-mono font-semibold tabular-nums">{scorePercentage}%</span>
               </div>
-              <div className={`h-2.5 w-full rounded-full overflow-hidden ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`}>
+              <div className={`h-2.5 w-full rounded-full overflow-hidden border ${isDark ? 'bg-slate-700 border-slate-600' : 'bg-slate-200 border-slate-300'}`}>
                 <div
                   className="h-full bg-violet-600 dark:bg-violet-500 transition-[width] duration-200"
                   style={{ width: `${scorePercentage}%` }}
@@ -697,17 +697,17 @@ export default function SiswaCompilerPage() {
             </div>
 
             <div className="grid grid-cols-3 gap-3 pt-1">
-              <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+              <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-600' : 'bg-slate-50 border-slate-300'}`}>
                 <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{tr('Rata-rata', 'Average')}</p>
                 <p className="mt-1 font-mono text-lg font-semibold tabular-nums">{historyStats.avg.toFixed(1)}</p>
               </div>
-              <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+              <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-600' : 'bg-slate-50 border-slate-300'}`}>
                 <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{tr('Tertinggi', 'Highest')}</p>
                 <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-violet-700 dark:text-violet-400">
                   {historyStats.highest.toFixed(1)}
                 </p>
               </div>
-              <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+              <div className={`rounded-lg border p-3 ${isDark ? 'bg-slate-900 border-slate-600' : 'bg-slate-50 border-slate-300'}`}>
                 <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{tr('Total', 'Total')}</p>
                 <p className="mt-1 font-mono text-lg font-semibold tabular-nums">{historyStats.total}</p>
               </div>
@@ -717,7 +717,7 @@ export default function SiswaCompilerPage() {
           <section
             aria-labelledby="pep8-reminder-heading"
             className={`md:col-span-5 rounded-xl border p-5 space-y-3 ${
-              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
             }`}
           >
             <h2 id="pep8-reminder-heading" className="text-base font-semibold">
@@ -744,10 +744,10 @@ export default function SiswaCompilerPage() {
           <div className="absolute inset-0 bg-slate-950/60" onClick={() => setShowHistoryModal(false)} />
           <div
             className={`relative w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl border shadow-xl ${
-              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
             }`}
           >
-            <div className={`px-5 py-4 border-b flex items-center justify-between ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
+            <div className={`px-5 py-4 border-b flex items-center justify-between ${isDark ? 'border-slate-600' : 'border-slate-300'}`}>
               <h2 id="history-modal-title" className="text-lg font-semibold">
                 {tr('Riwayat Analisis Kode', 'Code Analysis History')}
               </h2>
@@ -793,7 +793,7 @@ export default function SiswaCompilerPage() {
                     <div
                       key={entry.id}
                       className={`rounded-xl border overflow-hidden ${
-                        isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'
+                        isDark ? 'bg-slate-900 border-slate-600' : 'bg-slate-50 border-slate-300'
                       }`}
                     >
                       <button
@@ -816,8 +816,8 @@ export default function SiswaCompilerPage() {
                       </button>
 
                       {isExpanded && (
-                        <div className={`px-4 pb-4 space-y-3 border-t ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
-                          <pre className="mt-3 bg-slate-950 text-slate-100 font-mono text-xs p-3 rounded-lg overflow-x-auto max-h-48">
+                        <div className={`px-4 pb-4 space-y-3 border-t ${isDark ? 'border-slate-600' : 'border-slate-300'}`}>
+                          <pre className="mt-3 bg-slate-950 text-slate-100 font-mono text-xs p-3 rounded-lg border border-slate-700 dark:border-slate-600 overflow-x-auto max-h-48">
                             {entry.code}
                           </pre>
                           <div className="flex flex-wrap gap-2">
@@ -860,7 +860,7 @@ export default function SiswaCompilerPage() {
           <div className="absolute inset-0 bg-slate-950/60" onClick={() => setPendingAction(null)} />
           <div
             className={`relative w-full max-w-sm rounded-2xl border p-6 shadow-xl ${
-              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
             }`}
           >
             <h2 id="compiler-confirm-title" className="text-lg font-semibold">

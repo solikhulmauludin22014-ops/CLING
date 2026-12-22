@@ -68,7 +68,7 @@ export default function ExamsTab({
       <section
         aria-labelledby="exams-manage-heading"
         className={`rounded-xl border p-5 space-y-4 ${
-          isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+          isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -114,7 +114,7 @@ export default function ExamsTab({
               <div
                 key={exam.id}
                 className={`rounded-xl border p-4 flex flex-col justify-between gap-4 ${
-                  isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'
+                  isDark ? 'bg-slate-900 border-slate-600' : 'bg-slate-50 border-slate-300'
                 }`}
               >
                 <div>
@@ -183,10 +183,10 @@ export default function ExamsTab({
       <section
         aria-labelledby="exam-scores-heading"
         className={`rounded-xl border overflow-hidden ${
-          isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+          isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
         }`}
       >
-        <div className={`p-4 sm:p-5 border-b space-y-4 ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
+        <div className={`p-4 sm:p-5 border-b space-y-4 ${isDark ? 'border-slate-600' : 'border-slate-300'}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="exam-scores-heading" className="text-base font-semibold">
               {tr('Rekap Nilai Ujian Siswa', 'Student Exam Scores')}
@@ -296,7 +296,13 @@ export default function ExamsTab({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className={`border-b text-xs ${isDark ? 'bg-slate-900/60 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700'}`}>
+                <tr
+                  className={`border-b divide-x text-xs ${
+                    isDark
+                      ? 'bg-slate-900/70 border-slate-600 divide-slate-600 text-slate-300'
+                      : 'bg-slate-100 border-slate-300 divide-slate-300 text-slate-700'
+                  }`}
+                >
                   <th className="py-3 px-4 font-semibold">{tr('Siswa', 'Student')}</th>
                   <th className="py-3 px-4 font-semibold">{tr('Kelas / NIS', 'Class / ID')}</th>
                   <th className="py-3 px-4 font-semibold">{tr('Ujian', 'Exam')}</th>
@@ -305,12 +311,19 @@ export default function ExamsTab({
                   <th className="py-3 px-4 font-semibold text-right">{tr('Aksi', 'Action')}</th>
                 </tr>
               </thead>
-              <tbody className={`divide-y ${isDark ? 'divide-slate-700' : 'divide-slate-200'}`}>
+              <tbody className={`divide-y ${isDark ? 'divide-slate-600' : 'divide-slate-300'}`}>
                 {filteredExamScoreRows.map((row) => {
                   const rowKey = `${row.exam_id}:${row.student_id}`
                   const grade = getGradeInfo(row.final_score, isDark, tr)
                   return (
-                    <tr key={rowKey} className={isDark ? 'hover:bg-slate-700/40' : 'hover:bg-slate-50'}>
+                    <tr
+                      key={rowKey}
+                      className={`divide-x ${
+                        isDark
+                          ? 'divide-slate-600 hover:bg-slate-700/40'
+                          : 'divide-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
                       <td className="py-3 px-4 font-medium">{row.student_name}</td>
                       <td className="py-3 px-4">
                         <p>{row.kelas}</p>

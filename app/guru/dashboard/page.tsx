@@ -697,7 +697,7 @@ export default function GuruDashboard() {
 
   const renderSidebarNav = (closeMobile: boolean) => (
     <div className="flex flex-col h-full">
-      <div className="px-4 py-4 border-b border-slate-200 dark:border-slate-700">
+      <div className="px-4 py-4 border-b border-slate-300 dark:border-slate-600">
         <p className="text-xs text-slate-500 dark:text-slate-400">{tr('Akun guru', 'Teacher account')}</p>
         <p className="mt-0.5 text-sm font-semibold truncate">{userName}</p>
       </div>
@@ -742,7 +742,7 @@ export default function GuruDashboard() {
           {tr('Profil Guru', 'Teacher Profile')}
         </Link>
       </nav>
-      <div className="p-3 border-t border-slate-200 dark:border-slate-700">
+      <div className="p-3 border-t border-slate-300 dark:border-slate-600">
         <button
           type="button"
           onClick={() => {
@@ -863,7 +863,7 @@ export default function GuruDashboard() {
         </div>
       )}
 
-      <header className={`sticky top-0 z-30 border-b ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
+      <header className={`sticky top-0 z-30 border-b ${isDark ? 'bg-slate-900 border-slate-600' : 'bg-white border-slate-300'}`}>
         <div className="px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -907,7 +907,7 @@ export default function GuruDashboard() {
       </header>
 
       <div className="flex-1 flex min-w-0">
-        <aside className={`hidden lg:block w-60 shrink-0 border-r ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
+        <aside className={`hidden lg:block w-60 shrink-0 border-r ${isDark ? 'bg-slate-900 border-slate-600' : 'bg-white border-slate-300'}`}>
           <div className="sticky top-16 h-[calc(100vh-4rem)]">{renderSidebarNav(false)}</div>
         </aside>
 
@@ -920,8 +920,8 @@ export default function GuruDashboard() {
             className="fixed inset-0 z-50 lg:hidden flex"
           >
             <div className="fixed inset-0 bg-slate-950/60" onClick={() => setMobileMenuOpen(false)} />
-            <div className={`relative w-72 max-w-[85vw] h-full border-r flex flex-col ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
-              <div className="flex items-center justify-between px-4 h-16 border-b border-slate-200 dark:border-slate-800">
+            <div className={`relative w-72 max-w-[85vw] h-full border-r flex flex-col ${isDark ? 'bg-slate-900 border-slate-600' : 'bg-white border-slate-300'}`}>
+              <div className="flex items-center justify-between px-4 h-16 border-b border-slate-300 dark:border-slate-600">
                 <span className="font-semibold">CLING</span>
                 <button
                   type="button"
@@ -1060,7 +1060,7 @@ export default function GuruDashboard() {
           aria-labelledby="guru-confirm-title"
         >
           <div className="absolute inset-0 bg-slate-950/60" onClick={() => !actionBusy && setConfirmAction(null)} />
-          <div className={`relative w-full max-w-md rounded-2xl border p-6 shadow-xl ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'}`}>
+          <div className={`relative w-full max-w-md rounded-2xl border p-6 shadow-xl ${isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'}`}>
             <h2 id="guru-confirm-title" className="text-lg font-semibold">
               {confirmDialogCopy.title}
             </h2>

@@ -72,7 +72,7 @@ export default function ForgotPasswordPage() {
       <main className="flex-1 flex items-center justify-center px-4 py-8">
         <div
           className={`max-w-md w-full rounded-xl border p-6 sm:p-8 ${
-            isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+            isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
           }`}
         >
           <h1 className="text-2xl font-semibold tracking-tight">

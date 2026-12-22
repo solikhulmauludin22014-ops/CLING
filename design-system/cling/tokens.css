@@ -34,7 +34,7 @@
   --bg-surface: #ffffff;
   --bg-subtle: var(--primitive-slate-100);
   --border-default: var(--primitive-slate-300);
-  --border-subtle: var(--primitive-slate-200);
+  --border-subtle: var(--primitive-slate-300);
   --text-primary: var(--primitive-slate-900);
   --text-secondary: var(--primitive-slate-700);
   --text-muted: var(--primitive-slate-600);
@@ -58,8 +58,8 @@
   --bg-canvas: var(--primitive-slate-900);
   --bg-surface: var(--primitive-slate-800);
   --bg-subtle: #273449;
-  --border-default: var(--primitive-slate-700);
-  --border-subtle: var(--primitive-slate-800);
+  --border-default: var(--primitive-slate-600);
+  --border-subtle: var(--primitive-slate-700);
   --text-primary: var(--primitive-slate-50);
   --text-secondary: var(--primitive-slate-300);
   --text-muted: var(--primitive-slate-400);

@@ -36,7 +36,7 @@ export default function ExamFormModal({
       <div className="absolute inset-0 bg-slate-950/60" onClick={onClose} />
       <div
         className={`relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border p-5 sm:p-6 shadow-xl ${
-          isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+          isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
         }`}
       >
         <div className="flex items-center justify-between gap-2 mb-5">
@@ -158,7 +158,7 @@ export default function ExamFormModal({
               <div
                 key={idx}
                 className={`rounded-xl border p-4 space-y-3 ${
-                  isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'
+                  isDark ? 'bg-slate-900 border-slate-600' : 'bg-slate-50 border-slate-300'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -229,7 +229,7 @@ export default function ExamFormModal({
             ))}
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-700">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-300 dark:border-slate-600">
             <button
               type="button"
               onClick={onClose}

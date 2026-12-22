@@ -15,7 +15,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
   return (
     <html lang="id">
       <body className="min-h-screen flex items-center justify-center px-4 py-12 bg-slate-50 text-slate-900 font-sans antialiased">
-        <main className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-5">
+        <main className="w-full max-w-md rounded-2xl border border-slate-300 bg-white p-6 sm:p-8 space-y-5">
           <div className="space-y-2">
             <p className="font-mono text-xs font-semibold uppercase tracking-wide text-red-700">
               Application Error

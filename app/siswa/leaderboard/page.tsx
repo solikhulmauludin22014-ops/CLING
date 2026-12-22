@@ -123,7 +123,7 @@ export default function SiswaLeaderboardPage() {
           <div
             role="status"
             className={`rounded-xl border p-12 text-center text-sm ${
-              isDark ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-white border-slate-200 text-slate-600'
+              isDark ? 'bg-slate-800 border-slate-600 text-slate-300' : 'bg-white border-slate-300 text-slate-600'
             }`}
           >
             {tr('Memuat data peringkat...', 'Loading ranking data...')}
@@ -150,7 +150,7 @@ export default function SiswaLeaderboardPage() {
               <section
                 aria-label={tr('Ringkasan peringkat Anda', 'Your rank summary')}
                 className={`rounded-xl p-5 sm:p-6 border ${
-                  isDark ? 'bg-slate-800 border-violet-800' : 'bg-violet-50/70 border-violet-200'
+                  isDark ? 'bg-slate-800 border-violet-600' : 'bg-violet-50/70 border-violet-300'
                 }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
@@ -219,11 +219,11 @@ export default function SiswaLeaderboardPage() {
                         className={`rounded-xl border p-3 sm:p-5 text-center flex flex-col items-center ${
                           isFirst
                             ? isDark
-                              ? 'bg-slate-800 border-violet-700'
-                              : 'bg-white border-violet-300'
+                              ? 'bg-slate-800 border-violet-500'
+                              : 'bg-white border-violet-400'
                             : isDark
-                              ? 'bg-slate-800/80 border-slate-700'
-                              : 'bg-white border-slate-200'
+                              ? 'bg-slate-800/80 border-slate-600'
+                              : 'bg-white border-slate-300'
                         }`}
                       >
                         <span
@@ -268,10 +268,10 @@ export default function SiswaLeaderboardPage() {
             <section
               aria-labelledby="full-ranking-heading"
               className={`rounded-xl border overflow-hidden ${
-                isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+                isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
               }`}
             >
-              <div className={`px-5 py-4 border-b flex items-center justify-between gap-2 ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
+              <div className={`px-5 py-4 border-b flex items-center justify-between gap-2 ${isDark ? 'border-slate-600' : 'border-slate-300'}`}>
                 <h2 id="full-ranking-heading" className="text-base font-semibold">
                   {tr('Peringkat Lengkap', 'Full Ranking')}
                 </h2>
@@ -305,7 +305,7 @@ export default function SiswaLeaderboardPage() {
                   </Link>
                 </div>
               ) : (
-                <div className={`divide-y ${isDark ? 'divide-slate-700' : 'divide-slate-200'}`}>
+                <div className={`divide-y ${isDark ? 'divide-slate-600' : 'divide-slate-300'}`}>
                   {leaderboard.map((entry) => {
                     const isMe = entry.student_id === userId
                     const displayName = entry.name || tr('Siswa', 'Student')

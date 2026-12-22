@@ -227,7 +227,7 @@ export default function SiswaMateriPage() {
           <div
             role="status"
             className={`rounded-xl border p-12 text-center text-sm ${
-              isDark ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-white border-slate-200 text-slate-600'
+              isDark ? 'bg-slate-800 border-slate-600 text-slate-300' : 'bg-white border-slate-300 text-slate-600'
             }`}
           >
             {tr('Memuat daftar materi...', 'Loading materials...')}
@@ -251,7 +251,7 @@ export default function SiswaMateriPage() {
         ) : filteredMaterials.length === 0 ? (
           <div
             className={`rounded-xl border p-12 text-center space-y-2 ${
-              isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+              isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
             }`}
           >
             <h3 className="text-base font-semibold">
@@ -288,7 +288,7 @@ export default function SiswaMateriPage() {
                 <article
                   key={material.id}
                   className={`rounded-xl border p-5 flex flex-col justify-between gap-4 ${
-                    isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+                    isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
                   }`}
                 >
                   <div className="space-y-3">
@@ -342,7 +342,7 @@ export default function SiswaMateriPage() {
                     </dl>
                   </div>
 
-                  <div className="flex items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                  <div className="flex items-center gap-2 pt-2 border-t border-slate-300 dark:border-slate-600">
                     {safeUrl ? (
                       <>
                         <a

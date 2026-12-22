@@ -47,7 +47,7 @@ export default function MaterialsTab({
       <section
         aria-labelledby="upload-material-heading"
         className={`lg:col-span-5 rounded-xl border p-5 sm:p-6 ${
-          isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+          isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
         }`}
       >
         <h2 id="upload-material-heading" className="text-base font-semibold mb-4">
@@ -143,7 +143,7 @@ export default function MaterialsTab({
       <section
         aria-labelledby="materials-list-heading"
         className={`lg:col-span-7 rounded-xl border p-5 sm:p-6 space-y-4 ${
-          isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+          isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
         }`}
       >
         <h2 id="materials-list-heading" className="text-base font-semibold">
@@ -177,7 +177,7 @@ export default function MaterialsTab({
                 <div
                   key={material.id}
                   className={`rounded-lg border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                    isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'
+                    isDark ? 'bg-slate-900 border-slate-600' : 'bg-slate-50 border-slate-300'
                   }`}
                 >
                   <div className="min-w-0">
