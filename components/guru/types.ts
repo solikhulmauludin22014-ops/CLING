@@ -137,38 +137,38 @@ export function getGradeInfo(
     return {
       label: tr('Sangat Terampil', 'Excellent'),
       badge: isDark
-        ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
-        : 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        ? 'bg-emerald-700 text-white border-emerald-500'
+        : 'bg-emerald-700 text-white border-emerald-800',
     }
   }
   if (score >= 6.0) {
     return {
       label: tr('Terampil', 'Skilled'),
       badge: isDark
-        ? 'bg-sky-950 text-sky-200 border-sky-800'
-        : 'bg-sky-50 text-sky-900 border-sky-200',
+        ? 'bg-sky-700 text-white border-sky-500'
+        : 'bg-sky-700 text-white border-sky-800',
     }
   }
   if (score >= 4.0) {
     return {
       label: tr('Cukup Terampil', 'Fair'),
       badge: isDark
-        ? 'bg-amber-950 text-amber-200 border-amber-800'
-        : 'bg-amber-50 text-amber-900 border-amber-200',
+        ? 'bg-amber-700 text-white border-amber-500'
+        : 'bg-amber-700 text-white border-amber-800',
     }
   }
   if (score > 0) {
     return {
       label: tr('Perlu Pendampingan', 'Needs Practice'),
       badge: isDark
-        ? 'bg-red-950 text-red-200 border-red-800'
-        : 'bg-red-50 text-red-800 border-red-200',
+        ? 'bg-red-700 text-white border-red-500'
+        : 'bg-red-700 text-white border-red-800',
     }
   }
   return {
     label: tr('Belum Analisis', 'No Submissions'),
     badge: isDark
-      ? 'bg-slate-900 text-slate-300 border-slate-700'
-      : 'bg-slate-100 text-slate-700 border-slate-200',
+      ? 'bg-slate-700 text-slate-100 border-slate-500'
+      : 'bg-slate-200 text-slate-800 border-slate-400',
   }
 }

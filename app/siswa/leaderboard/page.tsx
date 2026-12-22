@@ -132,14 +132,14 @@ export default function SiswaLeaderboardPage() {
           <div
             role="alert"
             className={`rounded-xl border p-6 flex flex-wrap items-center justify-between gap-4 ${
-              isDark ? 'bg-red-950/40 border-red-800 text-red-200' : 'bg-red-50 border-red-200 text-red-800'
+              isDark ? 'bg-red-700 border-red-500 text-white' : 'bg-red-700 border-red-800 text-white'
             }`}
           >
             <p className="text-sm">{loadError}</p>
             <button
               type="button"
               onClick={loadUserAndLeaderboard}
-              className="min-h-[44px] px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white text-sm font-medium transition-colors duration-150"
+              className="min-h-[44px] px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium transition-colors duration-150"
             >
               {tr('Coba lagi', 'Retry')}
             </button>
@@ -150,7 +150,7 @@ export default function SiswaLeaderboardPage() {
               <section
                 aria-label={tr('Ringkasan peringkat Anda', 'Your rank summary')}
                 className={`rounded-xl p-5 sm:p-6 border ${
-                  isDark ? 'bg-slate-800 border-violet-600' : 'bg-violet-50/70 border-violet-300'
+                  isDark ? 'bg-slate-800 border-violet-500' : 'bg-violet-100 border-violet-700'
                 }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
@@ -222,7 +222,7 @@ export default function SiswaLeaderboardPage() {
                               ? 'bg-slate-800 border-violet-500'
                               : 'bg-white border-violet-400'
                             : isDark
-                              ? 'bg-slate-800/80 border-slate-600'
+                              ? 'bg-slate-800 border-slate-600'
                               : 'bg-white border-slate-300'
                         }`}
                       >
@@ -315,11 +315,11 @@ export default function SiswaLeaderboardPage() {
                         className={`px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 transition-colors duration-150 ${
                           isMe
                             ? isDark
-                              ? 'bg-violet-950/40'
-                              : 'bg-violet-50/70'
+                              ? 'bg-violet-950'
+                              : 'bg-violet-100'
                             : isDark
-                              ? 'hover:bg-slate-700/40'
-                              : 'hover:bg-slate-50'
+                              ? 'hover:bg-slate-700'
+                              : 'hover:bg-slate-100'
                         }`}
                       >
                         <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -355,7 +355,7 @@ export default function SiswaLeaderboardPage() {
                               {isMe && (
                                 <span
                                   className={`ml-2 px-2 py-0.5 rounded text-xs font-medium ${
-                                    isDark ? 'bg-violet-900 text-violet-200' : 'bg-violet-100 text-violet-800'
+                                    isDark ? 'bg-violet-700 text-white' : 'bg-violet-700 text-white'
                                   }`}
                                 >
                                   {tr('Anda', 'You')}

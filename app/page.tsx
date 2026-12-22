@@ -84,7 +84,7 @@ export default function HomePage() {
               aria-label={tr('Ganti bahasa ke Inggris', 'Switch language to Indonesian')}
               className={`inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-3 rounded-lg border text-xs font-mono font-medium transition-colors duration-150 ${
                 isDark
-                  ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
+                  ? 'bg-slate-800 border-slate-600 text-slate-200 hover:bg-slate-700'
                   : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -147,7 +147,7 @@ export default function HomePage() {
               >
                 <div
                   className={`flex items-center justify-between px-4 py-3 border-b text-xs font-mono ${
-                    isDark ? 'bg-slate-900/70 border-slate-600 text-slate-300' : 'bg-slate-100 border-slate-300 text-slate-700'
+                    isDark ? 'bg-slate-900 border-slate-600 text-slate-200' : 'bg-slate-100 border-slate-300 text-slate-800'
                   }`}
                 >
                   <span>latihan_rata_rata.py</span>
@@ -210,7 +210,7 @@ export default function HomePage() {
         <section
           id="cara-kerja"
           className={`border-y py-14 sm:py-20 transition-colors duration-150 ${
-            isDark ? 'bg-slate-800/50 border-slate-600' : 'bg-white border-slate-300'
+            isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
           }`}
         >
           <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">

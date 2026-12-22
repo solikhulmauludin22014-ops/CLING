@@ -522,10 +522,10 @@ export default function ExamPage() {
                 className={`px-3 py-1.5 rounded-lg border font-mono text-sm font-semibold tabular-nums ${
                   lowTime
                     ? isDark
-                      ? 'bg-red-950/60 border-red-800 text-red-200'
-                      : 'bg-red-50 border-red-200 text-red-800'
+                      ? 'bg-red-700 border-red-500 text-white'
+                      : 'bg-red-700 border-red-800 text-white'
                     : isDark
-                      ? 'bg-slate-800 border-slate-700 text-slate-100'
+                      ? 'bg-slate-800 border-slate-600 text-slate-100'
                       : 'bg-slate-100 border-slate-300 text-slate-800'
                 }`}
               >
@@ -545,11 +545,11 @@ export default function ExamPage() {
             className={`px-4 py-3 rounded-lg border text-sm ${
               statusBanner.type === 'error'
                 ? isDark
-                  ? 'bg-red-950/60 border-red-800 text-red-200'
-                  : 'bg-red-50 border-red-200 text-red-800'
+                  ? 'bg-red-700 border-red-500 text-white'
+                  : 'bg-red-700 border-red-800 text-white'
                 : isDark
-                  ? 'bg-emerald-950/60 border-emerald-800 text-emerald-200'
-                  : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  ? 'bg-emerald-700 border-emerald-500 text-white'
+                  : 'bg-emerald-700 border-emerald-800 text-white'
             }`}
           >
             {statusBanner.text}
@@ -600,8 +600,8 @@ export default function ExamPage() {
                           ? 'bg-violet-700 text-white border-violet-700'
                           : isAnswered
                             ? isDark
-                              ? 'bg-emerald-950 text-emerald-200 border-emerald-700 hover:bg-emerald-900'
-                              : 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                              ? 'bg-emerald-700 text-white border-emerald-500 hover:bg-emerald-800'
+                              : 'bg-emerald-700 text-white border-emerald-800 hover:bg-emerald-800'
                             : isDark
                               ? 'bg-slate-900 border-slate-600 text-slate-200 hover:bg-slate-700'
                               : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
@@ -618,8 +618,8 @@ export default function ExamPage() {
               <div
                 className={`rounded-lg p-4 border ${
                   isDark
-                    ? 'bg-emerald-950/50 border-emerald-800 text-emerald-200'
-                    : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    ? 'bg-emerald-700 border-emerald-500 text-white'
+                    : 'bg-emerald-700 border-emerald-800 text-white'
                 }`}
               >
                 <p className="text-xs font-medium">{t('scoreLabel')}</p>

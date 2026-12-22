@@ -126,11 +126,11 @@ export default function ExamsTab({
                       className={`px-2 py-0.5 rounded border text-xs font-medium ${
                         exam.is_active
                           ? isDark
-                            ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
-                            : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            ? 'bg-emerald-700 text-white border-emerald-500'
+                            : 'bg-emerald-700 text-white border-emerald-800'
                           : isDark
-                            ? 'bg-slate-800 text-slate-300 border-slate-700'
-                            : 'bg-slate-200 text-slate-700 border-slate-300'
+                            ? 'bg-slate-700 text-slate-100 border-slate-500'
+                            : 'bg-slate-200 text-slate-800 border-slate-400'
                       }`}
                     >
                       {exam.is_active ? tr('Aktif', 'Active') : tr('Nonaktif', 'Inactive')}
@@ -299,8 +299,8 @@ export default function ExamsTab({
                 <tr
                   className={`border-b divide-x text-xs ${
                     isDark
-                      ? 'bg-slate-900/70 border-slate-600 divide-slate-600 text-slate-300'
-                      : 'bg-slate-100 border-slate-300 divide-slate-300 text-slate-700'
+                      ? 'bg-slate-900 border-slate-600 divide-slate-600 text-slate-200'
+                      : 'bg-slate-100 border-slate-300 divide-slate-300 text-slate-800'
                   }`}
                 >
                   <th className="py-3 px-4 font-semibold">{tr('Siswa', 'Student')}</th>
@@ -320,8 +320,8 @@ export default function ExamsTab({
                       key={rowKey}
                       className={`divide-x ${
                         isDark
-                          ? 'divide-slate-600 hover:bg-slate-700/40'
-                          : 'divide-slate-300 hover:bg-slate-50'
+                          ? 'divide-slate-600 hover:bg-slate-700'
+                          : 'divide-slate-300 hover:bg-slate-100'
                       }`}
                     >
                       <td className="py-3 px-4 font-medium">{row.student_name}</td>
@@ -350,8 +350,8 @@ export default function ExamsTab({
                           onClick={() => onConfirmAction({ kind: 'resetExamProgress', row })}
                           className={`min-h-[44px] px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors duration-150 disabled:opacity-50 ${
                             isDark
-                              ? 'border-amber-700 text-amber-300 hover:bg-amber-950/60'
-                              : 'border-amber-400 text-amber-900 hover:bg-amber-50'
+                              ? 'bg-amber-700 hover:bg-amber-800 border-amber-500 text-white'
+                              : 'bg-amber-700 hover:bg-amber-800 border-amber-800 text-white'
                           }`}
                         >
                           {resetExamKey === rowKey ? tr('Mereset...', 'Resetting...') : tr('Reset Ujian', 'Reset Exam')}

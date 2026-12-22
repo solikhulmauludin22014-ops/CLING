@@ -363,22 +363,22 @@ export default function SiswaCompilerPage() {
   const scoreToneClass = (score: number) => {
     if (score >= 8.0) {
       return isDark
-        ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
-        : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+        ? 'bg-emerald-700 text-white border-emerald-500'
+        : 'bg-emerald-700 text-white border-emerald-800'
     }
     if (score >= 6.0) {
       return isDark
-        ? 'bg-sky-950 text-sky-200 border-sky-800'
-        : 'bg-sky-50 text-sky-900 border-sky-200'
+        ? 'bg-sky-700 text-white border-sky-500'
+        : 'bg-sky-700 text-white border-sky-800'
     }
     if (score >= 4.0) {
       return isDark
-        ? 'bg-amber-950 text-amber-200 border-amber-800'
-        : 'bg-amber-50 text-amber-900 border-amber-200'
+        ? 'bg-amber-700 text-white border-amber-500'
+        : 'bg-amber-700 text-white border-amber-800'
     }
     return isDark
-      ? 'bg-red-950 text-red-200 border-red-800'
-      : 'bg-red-50 text-red-800 border-red-200'
+      ? 'bg-red-700 text-white border-red-500'
+      : 'bg-red-700 text-white border-red-800'
   }
 
   const scorePercentage = Math.min(100, Math.max(0, Math.round((cleanCodeScore / 10) * 100)))
@@ -436,7 +436,7 @@ export default function SiswaCompilerPage() {
           >
             <div
               className={`px-4 py-3 border-b flex flex-wrap items-center justify-between gap-3 ${
-                isDark ? 'bg-slate-900/60 border-slate-600' : 'bg-slate-50 border-slate-300'
+                isDark ? 'bg-slate-900 border-slate-600' : 'bg-slate-100 border-slate-300'
               }`}
             >
               <div className="flex items-center gap-2">
@@ -463,8 +463,8 @@ export default function SiswaCompilerPage() {
                   disabled={analysisLoading}
                   className={`min-h-[44px] px-4 py-2 rounded-lg border text-sm font-medium transition-colors duration-150 disabled:opacity-50 ${
                     isDark
-                      ? 'bg-slate-800 border-violet-500 text-violet-300 hover:bg-slate-700'
-                      : 'bg-violet-50 border-violet-600 text-violet-800 hover:bg-violet-100'
+                      ? 'bg-slate-900 border-violet-500 text-violet-200 hover:bg-violet-700 hover:text-white'
+                      : 'bg-white border-violet-700 text-violet-800 hover:bg-violet-700 hover:text-white'
                   }`}
                 >
                   {analysisLoading ? tr('Menganalisis...', 'Analyzing...') : tr('Analisis PEP 8', 'Analyze PEP 8')}
@@ -540,8 +540,8 @@ export default function SiswaCompilerPage() {
                 className={`min-h-[44px] px-4 py-3 text-sm font-medium transition-colors duration-150 border-b-2 ${
                   activeTab === 'output'
                     ? isDark
-                      ? 'border-violet-400 text-violet-300 bg-slate-900/40'
-                      : 'border-violet-700 text-violet-800 bg-violet-50/60'
+                      ? 'border-violet-400 text-white bg-violet-700'
+                      : 'border-violet-800 text-white bg-violet-700'
                     : isDark
                       ? 'border-transparent text-slate-300 hover:text-white'
                       : 'border-transparent text-slate-600 hover:text-slate-900'
@@ -559,8 +559,8 @@ export default function SiswaCompilerPage() {
                 className={`min-h-[44px] px-4 py-3 text-sm font-medium transition-colors duration-150 border-b-2 ${
                   activeTab === 'analysis'
                     ? isDark
-                      ? 'border-violet-400 text-violet-300 bg-slate-900/40'
-                      : 'border-violet-700 text-violet-800 bg-violet-50/60'
+                      ? 'border-violet-400 text-white bg-violet-700'
+                      : 'border-violet-800 text-white bg-violet-700'
                     : isDark
                       ? 'border-transparent text-slate-300 hover:text-white'
                       : 'border-transparent text-slate-600 hover:text-slate-900'

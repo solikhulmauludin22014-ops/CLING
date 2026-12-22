@@ -28,7 +28,7 @@ export default function ThemeToggle({ className = '' }: ThemeToggleProps) {
       title={label}
       className={`inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg border transition-colors duration-150 ${
         isDark
-          ? 'bg-slate-800 border-slate-700 text-amber-300 hover:bg-slate-700'
+          ? 'bg-slate-800 border-slate-600 text-amber-300 hover:bg-slate-700'
           : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
       } ${className}`}
     >

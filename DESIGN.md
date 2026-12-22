@@ -63,7 +63,7 @@ Core palette: Slate neutral ramp + 1 deliberate Violet primary brand accent (`#6
 
 ## 6. Depth & Elevation
 
-- **Flat hairline default:** Surfaces sit on `1px` borders (`--border-default`) rather than ambient shadows.
+- **Flat hairline & solid fills default:** Surfaces sit on `1px` crisp borders (`--border-default`) and solid, opaque fills with no `backdrop-blur`, no translucent surface washes (`bg-*/40`, `bg-*/60`), and no ambient shadows.
 - **Selective elevation:** Neutral `shadow-lg` / `shadow-xl` reserved strictly for floating modals, drawers, and toast notifications.
 - **Banned effects:** Zero colored glows (`shadow-purple-*`, `shadow-red-*`), zero ambient blur orbs, zero gradient text, zero one-sided decorative left stripes.
 

@@ -163,7 +163,7 @@ export default function SiswaMateriPage() {
 
   const inputClass = `min-h-[44px] px-4 py-2.5 rounded-lg border text-sm transition-colors duration-150 ${
     isDark
-      ? 'bg-slate-800 border-slate-700 text-slate-100 placeholder-slate-400'
+      ? 'bg-slate-900 border-slate-600 text-slate-100 placeholder-slate-400'
       : 'bg-white border-slate-300 text-slate-900 placeholder-slate-500'
   }`
 
@@ -236,14 +236,14 @@ export default function SiswaMateriPage() {
           <div
             role="alert"
             className={`rounded-xl border p-6 flex flex-wrap items-center justify-between gap-4 ${
-              isDark ? 'bg-red-950/40 border-red-800 text-red-200' : 'bg-red-50 border-red-200 text-red-800'
+              isDark ? 'bg-red-700 border-red-500 text-white' : 'bg-red-700 border-red-800 text-white'
             }`}
           >
             <p className="text-sm">{loadError}</p>
             <button
               type="button"
               onClick={loadUserAndMaterials}
-              className="min-h-[44px] px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white text-sm font-medium transition-colors duration-150"
+              className="min-h-[44px] px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium transition-colors duration-150"
             >
               {tr('Coba lagi', 'Retry')}
             </button>
@@ -297,11 +297,11 @@ export default function SiswaMateriPage() {
                         className={`px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold uppercase ${
                           isPdf
                             ? isDark
-                              ? 'bg-red-950 text-red-200 border border-red-800'
-                              : 'bg-red-50 text-red-800 border border-red-200'
+                              ? 'bg-red-700 text-white border border-red-500'
+                              : 'bg-red-700 text-white border border-red-800'
                             : isDark
-                              ? 'bg-amber-950 text-amber-200 border border-amber-800'
-                              : 'bg-amber-50 text-amber-900 border border-amber-200'
+                              ? 'bg-amber-700 text-white border border-amber-500'
+                              : 'bg-amber-700 text-white border border-amber-800'
                         }`}
                       >
                         {material.file_type}
@@ -355,8 +355,8 @@ export default function SiswaMateriPage() {
                           className={`flex-1 inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
                             isCompleted
                               ? isDark
-                                ? 'bg-emerald-950 border border-emerald-700 text-emerald-200 hover:bg-emerald-900'
-                                : 'bg-emerald-50 border border-emerald-300 text-emerald-900 hover:bg-emerald-100'
+                                ? 'bg-emerald-700 border border-emerald-500 text-white hover:bg-emerald-800'
+                                : 'bg-emerald-700 border border-emerald-800 text-white hover:bg-emerald-800'
                               : 'bg-violet-700 hover:bg-violet-800 text-white'
                           }`}
                         >
@@ -373,7 +373,7 @@ export default function SiswaMateriPage() {
                           title={tr('Unduh berkas', 'Download file')}
                           className={`inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg border transition-colors duration-150 ${
                             isDark
-                              ? 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-700'
+                              ? 'bg-slate-900 border-slate-600 text-slate-200 hover:bg-slate-700'
                               : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100'
                           }`}
                         >

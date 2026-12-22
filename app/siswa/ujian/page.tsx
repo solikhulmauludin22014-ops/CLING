@@ -136,8 +136,8 @@ export default function SiswaUjianPage() {
   const badgeClass = (kind: 'done' | 'open' | 'muted') => {
     if (kind === 'done') {
       return isDark
-        ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-        : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+        ? 'bg-emerald-700 text-white border border-emerald-500'
+        : 'bg-emerald-700 text-white border border-emerald-800'
     }
     if (kind === 'open') {
       return isDark
@@ -145,8 +145,8 @@ export default function SiswaUjianPage() {
         : 'bg-slate-100 text-slate-800 border border-slate-300'
     }
     return isDark
-      ? 'bg-slate-900 text-slate-300 border border-slate-700'
-      : 'bg-slate-100 text-slate-700 border border-slate-200'
+      ? 'bg-slate-700 text-slate-100 border border-slate-500'
+      : 'bg-slate-200 text-slate-800 border border-slate-400'
   }
 
   return (
@@ -163,7 +163,7 @@ export default function SiswaUjianPage() {
             disabled={loading}
             className={`min-h-[44px] px-4 py-2 rounded-lg border text-sm font-medium transition-colors duration-150 disabled:opacity-50 ${
               isDark
-                ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
+                ? 'bg-slate-800 border-slate-600 text-slate-200 hover:bg-slate-700'
                 : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-100'
             }`}
           >
@@ -174,7 +174,7 @@ export default function SiswaUjianPage() {
         {status?.activeExamId && (
           <div
             className={`rounded-xl p-5 border flex flex-wrap items-center justify-between gap-4 ${
-              isDark ? 'bg-violet-950/40 border-violet-600' : 'bg-violet-50 border-violet-300'
+              isDark ? 'bg-violet-950 border-violet-500' : 'bg-violet-100 border-violet-700'
             }`}
           >
             <div>
@@ -205,14 +205,14 @@ export default function SiswaUjianPage() {
           <div
             role="alert"
             className={`rounded-xl border p-6 flex flex-wrap items-center justify-between gap-4 ${
-              isDark ? 'bg-red-950/40 border-red-800 text-red-200' : 'bg-red-50 border-red-200 text-red-800'
+              isDark ? 'bg-red-700 border-red-500 text-white' : 'bg-red-700 border-red-800 text-white'
             }`}
           >
             <p className="text-sm">{error}</p>
             <button
               type="button"
               onClick={loadData}
-              className="min-h-[44px] px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white text-sm font-medium transition-colors duration-150"
+              className="min-h-[44px] px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium transition-colors duration-150"
             >
               {t('refresh')}
             </button>

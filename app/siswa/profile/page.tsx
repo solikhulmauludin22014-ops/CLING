@@ -377,8 +377,8 @@ export default function SiswaProfilePage() {
 
   const disabledInputClass = `w-full min-h-[44px] px-4 py-2.5 rounded-lg border text-sm ${
     isDark
-      ? 'bg-slate-900/60 border-slate-700 text-slate-300'
-      : 'bg-slate-100 border-slate-200 text-slate-600'
+      ? 'bg-slate-900 border-slate-600 text-slate-300'
+      : 'bg-slate-100 border-slate-300 text-slate-700'
   }`
 
   const labelClass = `block text-sm font-medium mb-1.5 ${isDark ? 'text-slate-200' : 'text-slate-800'}`
@@ -411,14 +411,14 @@ export default function SiswaProfilePage() {
           <div
             role="alert"
             className={`rounded-xl border p-6 flex flex-wrap items-center justify-between gap-4 ${
-              isDark ? 'bg-red-950/40 border-red-800 text-red-200' : 'bg-red-50 border-red-200 text-red-800'
+              isDark ? 'bg-red-700 border-red-500 text-white' : 'bg-red-700 border-red-800 text-white'
             }`}
           >
             <p className="text-sm">{loadError}</p>
             <button
               type="button"
               onClick={loadProfile}
-              className="min-h-[44px] px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white text-sm font-medium transition-colors duration-150"
+              className="min-h-[44px] px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium transition-colors duration-150"
             >
               {t('retry')}
             </button>
@@ -607,7 +607,7 @@ export default function SiswaProfilePage() {
             <section
               aria-labelledby="danger-zone-heading"
               className={`rounded-xl p-5 sm:p-8 border ${
-                isDark ? 'bg-slate-800 border-red-900/60' : 'bg-white border-red-200'
+                isDark ? 'bg-slate-800 border-red-500' : 'bg-white border-red-700'
               }`}
             >
               <h2 id="danger-zone-heading" className={`text-base font-semibold ${isDark ? 'text-red-300' : 'text-red-700'}`}>

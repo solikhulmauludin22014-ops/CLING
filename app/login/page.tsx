@@ -173,8 +173,8 @@ export default function LoginPage() {
                   role="alert"
                   className={`mb-5 px-4 py-3 rounded-lg border text-sm flex items-start gap-2.5 ${
                     isDark
-                      ? 'bg-red-950/60 border-red-800 text-red-200'
-                      : 'bg-red-50 border-red-200 text-red-800'
+                      ? 'bg-red-700 border-red-500 text-white'
+                      : 'bg-red-700 border-red-800 text-white'
                   }`}
                 >
                   <svg className="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -385,8 +385,8 @@ export default function LoginPage() {
                   role="status"
                   className={`px-4 py-4 rounded-lg border text-sm ${
                     isDark
-                      ? 'bg-emerald-950/60 border-emerald-800 text-emerald-200'
-                      : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                      ? 'bg-emerald-700 border-emerald-500 text-white'
+                      : 'bg-emerald-700 border-emerald-800 text-white'
                   }`}
                 >
                   <p className="font-medium">{tr('Tautan reset terkirim', 'Reset link sent')}</p>
@@ -410,8 +410,8 @@ export default function LoginPage() {
                     role="alert"
                     className={`mb-4 px-4 py-3 rounded-lg border text-sm ${
                       isDark
-                        ? 'bg-red-950/60 border-red-800 text-red-200'
-                        : 'bg-red-50 border-red-200 text-red-800'
+                        ? 'bg-red-700 border-red-500 text-white'
+                        : 'bg-red-700 border-red-800 text-white'
                     }`}
                   >
                     {forgotError}

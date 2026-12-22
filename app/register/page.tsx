@@ -113,7 +113,7 @@ export default function RegisterPage() {
             isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-300'
           }`}
         >
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 mb-4">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-700 text-white mb-4">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
@@ -178,7 +178,7 @@ export default function RegisterPage() {
             <div
               role="alert"
               className={`mb-5 px-4 py-3 rounded-lg border text-sm ${
-                isDark ? 'bg-red-950/60 border-red-800 text-red-200' : 'bg-red-50 border-red-200 text-red-800'
+                isDark ? 'bg-red-700 border-red-500 text-white' : 'bg-red-700 border-red-800 text-white'
               }`}
             >
               {error}

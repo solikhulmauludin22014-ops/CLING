@@ -142,7 +142,7 @@ export default function ResetPasswordPage() {
               <div
                 role="alert"
                 className={`px-4 py-3 rounded-lg border text-sm ${
-                  isDark ? 'bg-amber-950/50 border-amber-800 text-amber-200' : 'bg-amber-50 border-amber-200 text-amber-900'
+                  isDark ? 'bg-amber-700 border-amber-500 text-white' : 'bg-amber-700 border-amber-800 text-white'
                 }`}
               >
                 {tr(
@@ -166,8 +166,8 @@ export default function ResetPasswordPage() {
                 role="status"
                 className={`px-4 py-3 rounded-lg border text-sm ${
                   isDark
-                    ? 'bg-emerald-950/60 border-emerald-800 text-emerald-200'
-                    : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    ? 'bg-emerald-700 border-emerald-500 text-white'
+                    : 'bg-emerald-700 border-emerald-800 text-white'
                 }`}
               >
                 {tr(
@@ -195,7 +195,7 @@ export default function ResetPasswordPage() {
                 <div
                   role="alert"
                   className={`mt-4 px-4 py-3 rounded-lg border text-sm ${
-                    isDark ? 'bg-red-950/60 border-red-800 text-red-200' : 'bg-red-50 border-red-200 text-red-800'
+                    isDark ? 'bg-red-700 border-red-500 text-white' : 'bg-red-700 border-red-800 text-white'
                   }`}
                 >
                   {error}

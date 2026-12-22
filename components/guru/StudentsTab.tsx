@@ -148,8 +148,8 @@ export default function StudentsTab({
                 disabled={students.length === 0}
                 className={`min-h-[44px] px-3.5 py-2 rounded-lg border text-sm font-medium transition-colors duration-150 disabled:opacity-50 ${
                   isDark
-                    ? 'border-amber-700 text-amber-300 hover:bg-amber-950/60'
-                    : 'border-amber-400 text-amber-900 hover:bg-amber-50'
+                    ? 'bg-amber-700 hover:bg-amber-800 border-amber-500 text-white'
+                    : 'bg-amber-700 hover:bg-amber-800 border-amber-800 text-white'
                 }`}
               >
                 {tr('Reset Semua Progres', 'Reset All Progress')}
@@ -266,8 +266,8 @@ export default function StudentsTab({
                 <tr
                   className={`border-b divide-x text-xs ${
                     isDark
-                      ? 'bg-slate-900/70 border-slate-600 divide-slate-600 text-slate-300'
-                      : 'bg-slate-100 border-slate-300 divide-slate-300 text-slate-700'
+                      ? 'bg-slate-900 border-slate-600 divide-slate-600 text-slate-200'
+                      : 'bg-slate-100 border-slate-300 divide-slate-300 text-slate-800'
                   }`}
                 >
                   <th className="py-3 px-4 w-12">
@@ -298,8 +298,8 @@ export default function StudentsTab({
                       key={student.id}
                       className={`divide-x ${
                         isDark
-                          ? 'divide-slate-600 hover:bg-slate-700/40'
-                          : 'divide-slate-300 hover:bg-slate-50'
+                          ? 'divide-slate-600 hover:bg-slate-700'
+                          : 'divide-slate-300 hover:bg-slate-100'
                       }`}
                     >
                       <td className="py-3 px-4">
@@ -348,8 +348,8 @@ export default function StudentsTab({
                             onClick={() => onConfirmAction({ kind: 'resetStudentProgress', student })}
                             className={`min-h-[44px] px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors duration-150 ${
                               isDark
-                                ? 'border-amber-700 text-amber-300 hover:bg-amber-950/60'
-                                : 'border-amber-400 text-amber-900 hover:bg-amber-50'
+                                ? 'bg-amber-700 hover:bg-amber-800 border-amber-500 text-white'
+                                : 'bg-amber-700 hover:bg-amber-800 border-amber-800 text-white'
                             }`}
                           >
                             {tr('Reset', 'Reset')}

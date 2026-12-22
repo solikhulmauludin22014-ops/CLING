@@ -716,8 +716,8 @@ export default function GuruDashboard() {
               className={`w-full flex items-center min-h-[44px] px-3 py-2 rounded-lg text-sm font-medium text-left transition-colors duration-150 ${
                 isCurrent
                   ? isDark
-                    ? 'bg-violet-950 text-violet-300 border border-violet-800'
-                    : 'bg-violet-50 text-violet-800 border border-violet-200'
+                    ? 'bg-violet-700 text-white border border-violet-500'
+                    : 'bg-violet-700 text-white border border-violet-800'
                   : isDark
                     ? 'text-slate-300 hover:bg-slate-800 hover:text-white border border-transparent'
                     : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-transparent'
@@ -750,7 +750,7 @@ export default function GuruDashboard() {
             setConfirmAction({ kind: 'logout' })
           }}
           className={`w-full flex items-center min-h-[44px] px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
-            isDark ? 'text-red-300 hover:bg-red-950/60' : 'text-red-700 hover:bg-red-50'
+            isDark ? 'text-red-300 hover:bg-red-700 hover:text-white' : 'text-red-700 hover:bg-red-700 hover:text-white'
           }`}
         >
           {tr('Keluar', 'Sign out')}
@@ -873,7 +873,7 @@ export default function GuruDashboard() {
               aria-controls="guru-mobile-drawer"
               aria-label={tr('Buka menu navigasi', 'Open navigation menu')}
               className={`lg:hidden inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-lg border text-sm font-medium transition-colors duration-150 ${
-                isDark ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                isDark ? 'bg-slate-800 border-slate-600 text-slate-200 hover:bg-slate-700' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
               }`}
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -896,7 +896,7 @@ export default function GuruDashboard() {
             <Link
               href="/guru/profile"
               className={`hidden md:inline-flex items-center min-h-[44px] px-3.5 rounded-lg border text-sm font-medium transition-colors duration-150 ${
-                isDark ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                isDark ? 'bg-slate-800 border-slate-600 text-slate-200 hover:bg-slate-700' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
               }`}
             >
               {userName}
