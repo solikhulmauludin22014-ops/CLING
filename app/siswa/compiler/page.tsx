@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useTheme } from '@/lib/context/ThemeContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePyodide, type PyAstMessage } from '@/lib/hooks/usePyodide'
 import StudentShell from '@/components/StudentShell'
 
 interface AnalysisResult {
@@ -61,12 +62,14 @@ export default function SiswaCompilerPage() {
   const isDark = theme === 'dark'
   const tr = useCallback((id: string, en: string) => (language === 'id' ? id : en), [language])
 
+  const { runtimeStatus, executePython, analyzePythonAst } = usePyodide()
   const [userName, setUserName] = useState('Siswa')
   const [code, setCode] = useState(() => getDefaultCode('id'))
   const [userEditedCode, setUserEditedCode] = useState(false)
   const [output, setOutput] = useState('')
   const [executionTime, setExecutionTime] = useState('')
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null)
+  const [astDiagnostics, setAstDiagnostics] = useState<PyAstMessage[]>([])
   const [runLoading, setRunLoading] = useState(false)
   const [analysisLoading, setAnalysisLoading] = useState(false)
   const [activeTab, setActiveTab] = useState<'output' | 'analysis'>('output')
@@ -230,37 +233,30 @@ export default function SiswaCompilerPage() {
     }
 
     setRunLoading(true)
-    setOutput(tr('Menjalankan kode...', 'Running code...'))
+    setOutput(
+      runtimeStatus === 'ready'
+        ? tr('Menjalankan kode...', 'Running code...')
+        : tr('Memuat runtime Python di browser (unduhan pertama)...', 'Loading Python browser runtime (first run)...')
+    )
     setExecutionTime('')
     setActiveTab('output')
 
     try {
-      const response = await fetch('/api/compiler/execute', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
-      })
-
-      if (!response.ok) {
-        setOutput(tr('Layanan compiler sedang mengalami gangguan. Coba lagi.', 'Compiler service returned an error. Please try again.'))
-        showAlert(tr('Gagal menjalankan kode.', 'Failed to execute code.'), 'error')
-        return
+      const result = await executePython(code)
+      if (result.execution_time > 0) {
+        setExecutionTime(`${result.execution_time} ms`)
       }
-
-      const data = await response.json()
-      if (data.success) {
-        setOutput(data.output || tr('Program selesai tanpa keluaran teks.', 'Program finished with no output.'))
-        if (data.execution_time) {
-          setExecutionTime(`${data.execution_time} ms`)
-        }
-        showAlert(tr('Kode berhasil dijalankan.', 'Code executed successfully.'), 'success')
+      if (result.success) {
+        setOutput(result.output || tr('Program selesai tanpa keluaran teks.', 'Program finished with no output.'))
+        showAlert(tr('Kode berhasil dijalankan di browser.', 'Code executed in browser.'), 'success')
       } else {
-        setOutput(data.error || tr('Terjadi kesalahan saat eksekusi.', 'Execution error occurred.'))
+        const combined = [result.output, result.error].filter(Boolean).join('\n')
+        setOutput(combined || tr('Terjadi kesalahan saat eksekusi.', 'Execution error occurred.'))
         showAlert(tr('Ada kesalahan pada kode Anda.', 'There is an error in your code.'), 'error')
       }
     } catch {
-      setOutput(tr('Gagal terhubung ke server. Periksa koneksi Anda.', 'Network error. Check your connection and try again.'))
-      showAlert(tr('Koneksi jaringan bermasalah.', 'Network connection issue.'), 'error')
+      setOutput(tr('Gagal menjalankan runtime Python di browser.', 'Failed to run Python browser runtime.'))
+      showAlert(tr('Runtime Python mengalami gangguan.', 'Python runtime error.'), 'error')
     } finally {
       setRunLoading(false)
     }
@@ -277,14 +273,22 @@ export default function SiswaCompilerPage() {
     }
 
     setAnalysisLoading(true)
+    setAstDiagnostics([])
     setActiveTab('analysis')
 
     try {
-      const response = await fetch('/api/compiler/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, language }),
-      })
+      const [astResult, response] = await Promise.all([
+        analyzePythonAst(code, language).catch(() => ({ success: false, messages: [] as PyAstMessage[], execution_time: 0 })),
+        fetch('/api/compiler/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, language }),
+        }),
+      ])
+
+      if (astResult.success && Array.isArray(astResult.messages)) {
+        setAstDiagnostics(astResult.messages)
+      }
 
       const data = await response.json().catch(() => null)
       if (!response.ok || !data?.success) {
@@ -321,6 +325,7 @@ export default function SiswaCompilerPage() {
       setOutput('')
       setExecutionTime('')
       setAnalysis(null)
+      setAstDiagnostics([])
     } else {
       const entry = pendingAction.entry
       setCode(entry.code)
@@ -439,12 +444,35 @@ export default function SiswaCompilerPage() {
                 isDark ? 'bg-slate-900 border-slate-600' : 'bg-slate-100 border-slate-300'
               }`}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 id="editor-heading" className="text-sm font-mono font-semibold">
                   main.py
                 </h2>
                 <span className={`text-xs font-mono tabular-nums ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                   ({lineNumbers.length} {tr('baris', 'lines')})
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded border text-xs font-mono font-medium ${
+                    runtimeStatus === 'ready'
+                      ? isDark
+                        ? 'bg-emerald-700 text-white border-emerald-500'
+                        : 'bg-emerald-700 text-white border-emerald-800'
+                      : runtimeStatus === 'error'
+                        ? isDark
+                          ? 'bg-red-700 text-white border-red-500'
+                          : 'bg-red-700 text-white border-red-800'
+                        : isDark
+                          ? 'bg-slate-700 text-slate-100 border-slate-500'
+                          : 'bg-slate-200 text-slate-800 border-slate-400'
+                  }`}
+                >
+                  {runtimeStatus === 'ready'
+                    ? tr('Python WASM siap', 'Python WASM ready')
+                    : runtimeStatus === 'loading'
+                      ? tr('Memuat Python...', 'Loading Python...')
+                      : runtimeStatus === 'error'
+                        ? tr('Gagal memuat Python', 'Python load failed')
+                        : tr('Python browser', 'Browser Python')}
                 </span>
               </div>
 
@@ -641,6 +669,39 @@ export default function SiswaCompilerPage() {
                           ))}
                         </div>
                       </div>
+
+                      {astDiagnostics.length > 0 && (
+                        <div className="space-y-1.5">
+                          <h3 className="text-sm font-semibold">
+                            {tr('Pemeriksaan AST Python (Browser)', 'Python AST Check (Browser)')} ({astDiagnostics.length})
+                          </h3>
+                          <ul
+                            className={`rounded-lg border p-3.5 font-mono text-xs leading-5 space-y-1.5 max-h-52 overflow-y-auto scrollbar-thin ${
+                              isDark ? 'bg-slate-900 border-slate-600 text-slate-200' : 'bg-slate-50 border-slate-300 text-slate-800'
+                            }`}
+                          >
+                            {astDiagnostics.map((item, i) => (
+                              <li key={`${item.code}-${item.line}-${i}`} className="break-words">
+                                <span
+                                  className={`inline-block mr-2 px-1.5 py-0.5 rounded text-[11px] font-semibold ${
+                                    item.category === 'error'
+                                      ? 'bg-red-700 text-white'
+                                      : item.category === 'warning'
+                                        ? 'bg-amber-700 text-white'
+                                        : 'bg-violet-700 text-white'
+                                  }`}
+                                >
+                                  {item.code}
+                                </span>
+                                <span className="font-semibold">
+                                  {tr('Baris', 'Line')} {item.line}:
+                                </span>{' '}
+                                {item.message}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                     </>
                   ) : (
                     <div className={`py-12 text-center text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>

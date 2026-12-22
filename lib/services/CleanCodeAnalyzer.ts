@@ -1,8 +1,14 @@
 import type { CleanCodeAnalysisResult, IndicatorResult } from '@/lib/types/database'
 
-// URL Python API yang di-deploy di Render.com
-const PYTHON_API_URL = process.env.PYTHON_API_URL || 'http://localhost:8000'
-const PYTHON_API_SECRET = process.env.PYTHON_API_SECRET || ''
+export function normalizePythonApiUrl(rawUrl?: string, nodeEnv?: string): string {
+  const trimmed = (rawUrl || '').trim().replace(/\/+$/, '')
+  if (trimmed) return trimmed
+  return nodeEnv === 'production' ? '' : 'http://localhost:8000'
+}
+
+// Optional external Python API (e.g. Render/Railway/HF Spaces). Empty in production when using browser Pyodide.
+const PYTHON_API_URL = normalizePythonApiUrl(process.env.PYTHON_API_URL, process.env.NODE_ENV)
+const PYTHON_API_SECRET = (process.env.PYTHON_API_SECRET || '').trim()
 const ANALYZE_TIMEOUT = 35000 // 35 detik
 
 // Interface untuk pesan Pylint yang sudah dikategorikan
@@ -892,6 +898,10 @@ export class CleanCodeAnalyzer {
     let refactor = 0
     let convention = 0
     const messages: { code: string; line: number; message: string; category: string }[] = []
+
+    if (!PYTHON_API_URL) {
+      return this.runFallbackAnalysis(code, language)
+    }
 
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), ANALYZE_TIMEOUT)

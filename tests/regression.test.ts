@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { sanitizeRedirectPath, safeTokenCompare, getJakartaDayRange } from '../lib/utils/security.ts'
 import { checkRateLimit, getClientIdentifier, resetRateLimitsForTests } from '../lib/utils/rateLimit.ts'
-import { CleanCodeAnalyzer } from '../lib/services/CleanCodeAnalyzer.ts'
+import { CleanCodeAnalyzer, normalizePythonApiUrl } from '../lib/services/CleanCodeAnalyzer.ts'
 import {
   formatWibDate,
   getWibFileStamp,
@@ -79,6 +79,14 @@ test('guru dashboard helpers neutralize spreadsheet formulas and validate URLs a
   assert.equal(formatWibDate(null, 'id'), '-')
   assert.equal(formatWibDate('invalid-date', 'en'), '-')
   assert.equal(getWibFileStamp(new Date('2026-06-04T17:30:00.000Z')), '05-06-2026')
+})
+
+test('normalizePythonApiUrl strips trailing slashes and skips localhost in production', () => {
+  assert.equal(normalizePythonApiUrl('https://cling-api.up.railway.app///', 'production'), 'https://cling-api.up.railway.app')
+  assert.equal(normalizePythonApiUrl('  https://example.com/  ', 'development'), 'https://example.com')
+  assert.equal(normalizePythonApiUrl('', 'production'), '')
+  assert.equal(normalizePythonApiUrl(undefined, 'production'), '')
+  assert.equal(normalizePythonApiUrl('', 'development'), 'http://localhost:8000')
 })
 
 test('CleanCodeAnalyzer scores empty and comment-only code as 0', async () => {

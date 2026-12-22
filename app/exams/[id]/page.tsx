@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useTheme } from '@/lib/context/ThemeContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePyodide } from '@/lib/hooks/usePyodide'
 import ThemeToggle from '@/components/ThemeToggle'
 
 type ExamQuestion = {
@@ -120,6 +121,7 @@ export default function ExamPage() {
   const routeParams = useParams<{ id?: string }>()
   const examId = typeof routeParams?.id === 'string' ? routeParams.id : ''
 
+  const { runtimeStatus, executePython } = usePyodide()
   const [exam, setExam] = useState<ExamData | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -260,26 +262,23 @@ export default function ExamPage() {
   const handleRun = async () => {
     if (!currentCode.trim()) return
     setRunLoading(true)
-    setOutput('')
+    setOutput(
+      runtimeStatus === 'ready'
+        ? ''
+        : language === 'id'
+          ? 'Memuat runtime Python di browser...'
+          : 'Loading Python browser runtime...'
+    )
     setStatusBanner(null)
     try {
-      const res = await fetch('/api/compiler/execute', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: currentCode }),
-      })
-      if (!res.ok) {
-        setLastRunStatus('error')
-        setOutput(t('networkError'))
-        return
-      }
-      const data = await res.json()
-      if (data.success) {
+      const result = await executePython(currentCode)
+      if (result.success) {
         setLastRunStatus('success')
-        setOutput(data.output || 'OK')
+        setOutput(result.output || 'OK')
       } else {
         setLastRunStatus('error')
-        setOutput(data.error || 'Error')
+        const combined = [result.output, result.error].filter(Boolean).join('\n')
+        setOutput(combined || 'Error')
       }
     } catch {
       setLastRunStatus('error')

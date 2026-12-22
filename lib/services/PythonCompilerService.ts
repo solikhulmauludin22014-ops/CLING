@@ -1,7 +1,9 @@
 import type { ExecutionResult } from '@/lib/types/database'
 
-const PYTHON_API_URL = process.env.PYTHON_API_URL || 'http://localhost:8000'
-const PYTHON_API_SECRET = process.env.PYTHON_API_SECRET || ''
+import { normalizePythonApiUrl } from './CleanCodeAnalyzer'
+
+const PYTHON_API_URL = normalizePythonApiUrl(process.env.PYTHON_API_URL, process.env.NODE_ENV)
+const PYTHON_API_SECRET = (process.env.PYTHON_API_SECRET || '').trim()
 const REQUEST_TIMEOUT = 30000
 
 export class PythonCompilerService {
@@ -15,6 +17,14 @@ export class PythonCompilerService {
 
   async execute(code: string): Promise<ExecutionResult> {
     const startTime = Date.now()
+
+    if (!this.apiUrl) {
+      return {
+        success: false,
+        error: 'Server Python eksternal tidak dikonfigurasi. Gunakan runtime Python browser (Pyodide).',
+        execution_time: Date.now() - startTime,
+      }
+    }
 
     try {
       const controller = new AbortController()
@@ -63,6 +73,9 @@ export class PythonCompilerService {
   }
 
   async validateSyntax(code: string): Promise<{ valid: boolean; error?: string }> {
+    if (!this.apiUrl) {
+      return { valid: true }
+    }
     try {
       const controller = new AbortController()
       const timeoutId = setTimeout(() => controller.abort(), 10000)
@@ -87,6 +100,9 @@ export class PythonCompilerService {
   }
 
   async getAvailableVersions(): Promise<string[]> {
+    if (!this.apiUrl) {
+      return ['pyodide-browser']
+    }
     try {
       const response = await fetch(`${this.apiUrl}/health`, {
         signal: AbortSignal.timeout(5000),
